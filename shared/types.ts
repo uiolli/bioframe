@@ -1,0 +1,132 @@
+// bioframe/shared/types.ts
+
+export interface Athlete {
+  id: number
+  name: string
+  birth_date?: string        // "YYYY-MM-DD"
+  sex?: 'M' | 'F'
+  sport?: string
+  notes?: string
+  created_at: string
+  sections_count?: number    // calcolato, solo in GET lista
+}
+export type NewAthlete = Omit<Athlete, 'id' | 'created_at' | 'sections_count'>
+
+export interface SomatotypeMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  height_cm: number
+  weight_kg: number
+  triceps_mm: number
+  subscapular_mm: number
+  suprailiac_mm: number
+  calf_mm: number
+  humerus_cm: number
+  femur_cm: number
+  arm_circ_cm: number
+  calf_circ_cm: number
+  endo: number
+  meso: number
+  ecto: number
+  category: string
+  notes?: string
+}
+export type NewSomatotypeMeasurement = Omit<SomatotypeMeasurement, 'id' | 'athlete_id' | 'endo' | 'meso' | 'ecto' | 'category'>
+
+export interface BodyCompositionMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  height_cm: number
+  weight_kg: number
+  bmi: number
+  body_fat_pct: number
+  lean_mass_kg: number
+  notes?: string
+}
+export type NewBodyCompositionMeasurement = Omit<BodyCompositionMeasurement, 'id' | 'athlete_id' | 'bmi' | 'body_fat_pct' | 'lean_mass_kg'>
+
+export interface StrengthMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  body_weight_kg: number
+  squat_1rm_kg?: number
+  bench_1rm_kg?: number
+  deadlift_1rm_kg?: number
+  ohp_1rm_kg?: number
+  squat_rel?: number
+  bench_rel?: number
+  deadlift_rel?: number
+  ohp_rel?: number
+  notes?: string
+}
+export type NewStrengthMeasurement = Omit<StrengthMeasurement, 'id' | 'athlete_id' | 'squat_rel' | 'bench_rel' | 'deadlift_rel' | 'ohp_rel'>
+
+export interface EnduranceMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  test_type: 'cooper' | 'beep' | 'manual'
+  test_value: number
+  vo2max: number
+  resting_hr?: number
+  anaerobic_threshold_hr?: number
+  notes?: string
+}
+export type NewEnduranceMeasurement = Omit<EnduranceMeasurement, 'id' | 'athlete_id' | 'vo2max'>
+
+export interface FlexibilityMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  sit_reach_cm?: number
+  hip_mobility?: number       // 1–5
+  shoulder_mobility?: number  // 1–5
+  notes?: string
+}
+export type NewFlexibilityMeasurement = Omit<FlexibilityMeasurement, 'id' | 'athlete_id'>
+
+export interface SpeedMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  sprint_10m_s?: number
+  sprint_30m_s?: number
+  sprint_60m_s?: number
+  vertical_jump_cm?: number
+  horizontal_jump_cm?: number
+  watts_estimated?: number
+  notes?: string
+}
+export type NewSpeedMeasurement = Omit<SpeedMeasurement, 'id' | 'athlete_id' | 'watts_estimated'>
+
+export interface AnthropometryMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  waist_cm?: number
+  hips_cm?: number
+  arm_cm?: number
+  thigh_cm?: number
+  humerus_diam_cm?: number
+  femur_diam_cm?: number
+  arm_length_cm?: number
+  leg_length_cm?: number
+  notes?: string
+}
+export type NewAnthropometryMeasurement = Omit<AnthropometryMeasurement, 'id' | 'athlete_id'>
+
+export interface WellnessMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  hrv_ms?: number
+  sleep_quality?: number   // 1–5
+  rpe?: number             // 1–10
+  fatigue_score?: number   // 1–10
+  readiness_score?: number // 1–10
+  notes?: string
+}
+export type NewWellnessMeasurement = Omit<WellnessMeasurement, 'id' | 'athlete_id'>
