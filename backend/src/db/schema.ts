@@ -1,0 +1,117 @@
+// bioframe/backend/src/db/schema.ts
+import Database from 'better-sqlite3'
+import path from 'path'
+
+const SCHEMA_SQL = `
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE IF NOT EXISTS athletes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    birth_date TEXT,
+    sex        TEXT CHECK(sex IN ('M','F')),
+    sport      TEXT,
+    notes      TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS somatotype_measurements (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id       INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date             TEXT NOT NULL,
+    height_cm        REAL, weight_kg       REAL,
+    triceps_mm       REAL, subscapular_mm  REAL,
+    suprailiac_mm    REAL, calf_mm         REAL,
+    humerus_cm       REAL, femur_cm        REAL,
+    arm_circ_cm      REAL, calf_circ_cm    REAL,
+    endo             REAL, meso            REAL, ecto REAL,
+    category         TEXT,
+    notes            TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS body_composition_measurements (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id   INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    height_cm    REAL, weight_kg    REAL,
+    bmi          REAL, body_fat_pct REAL, lean_mass_kg REAL,
+    notes        TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS strength_measurements (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id      INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date            TEXT NOT NULL,
+    body_weight_kg  REAL,
+    squat_1rm_kg    REAL, bench_1rm_kg    REAL,
+    deadlift_1rm_kg REAL, ohp_1rm_kg      REAL,
+    squat_rel       REAL, bench_rel       REAL,
+    deadlift_rel    REAL, ohp_rel         REAL,
+    notes           TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS endurance_measurements (
+    id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id             INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date                   TEXT NOT NULL,
+    test_type              TEXT,
+    test_value             REAL,
+    vo2max                 REAL,
+    resting_hr             REAL,
+    anaerobic_threshold_hr REAL,
+    notes                  TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS flexibility_measurements (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id        INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date              TEXT NOT NULL,
+    sit_reach_cm      REAL,
+    hip_mobility      INTEGER,
+    shoulder_mobility INTEGER,
+    notes             TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS speed_measurements (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id         INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date               TEXT NOT NULL,
+    sprint_10m_s       REAL, sprint_30m_s      REAL, sprint_60m_s REAL,
+    vertical_jump_cm   REAL, horizontal_jump_cm REAL,
+    watts_estimated    REAL,
+    notes              TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS anthropometry_measurements (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id      INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date            TEXT NOT NULL,
+    waist_cm        REAL, hips_cm         REAL,
+    arm_cm          REAL, thigh_cm        REAL,
+    humerus_diam_cm REAL, femur_diam_cm   REAL,
+    arm_length_cm   REAL, leg_length_cm   REAL,
+    notes           TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS wellness_measurements (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id      INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date            TEXT NOT NULL,
+    hrv_ms          REAL,
+    sleep_quality   INTEGER,
+    rpe             INTEGER,
+    fatigue_score   INTEGER,
+    readiness_score INTEGER,
+    notes           TEXT
+  );
+`
+
+export function initDb(dbPath?: string): Database.Database {
+  const resolvedPath = dbPath ?? path.join(process.cwd(), 'bioframe.db')
+  const db = new Database(resolvedPath)
+  db.pragma('journal_mode = WAL')
+  db.pragma('foreign_keys = ON')
+  db.exec(SCHEMA_SQL)
+  return db
+}
