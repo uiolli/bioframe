@@ -1,0 +1,37 @@
+// bioframe/backend/src/app.ts
+import express from 'express'
+import cors from 'cors'
+import type Database from 'better-sqlite3'
+import athletesRouter from './routes/athletes'
+import somatotypeRouter from './routes/somatotype'
+import bodyCompositionRouter from './routes/body-composition'
+import strengthRouter from './routes/strength'
+import enduranceRouter from './routes/endurance'
+import flexibilityRouter from './routes/flexibility'
+import speedRouter from './routes/speed'
+import anthropometryRouter from './routes/anthropometry'
+import wellnessRouter from './routes/wellness'
+
+export function createApp(db: Database.Database) {
+  const app = express()
+
+  app.use(cors({ origin: 'http://localhost:5173' }))
+  app.use(express.json())
+
+  app.use('/api/athletes', athletesRouter(db))
+  app.use('/api/athletes', somatotypeRouter(db))
+  app.use('/api/athletes', bodyCompositionRouter(db))
+  app.use('/api/athletes', strengthRouter(db))
+  app.use('/api/athletes', enduranceRouter(db))
+  app.use('/api/athletes', flexibilityRouter(db))
+  app.use('/api/athletes', speedRouter(db))
+  app.use('/api/athletes', anthropometryRouter(db))
+  app.use('/api/athletes', wellnessRouter(db))
+
+  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(err.stack)
+    res.status(500).json({ error: err.message })
+  })
+
+  return app
+}
