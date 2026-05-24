@@ -205,6 +205,31 @@ Formula: `HR_zona = FC_rest + (% × (FC_max − FC_rest))`
 
 Zone display: colored row per zone with name, bpm range (e.g., "142–149 bpm"), horizontal bar proportional to the range width relative to fc_max.
 
+---
+
+**VO2max — entrambi i metodi mostrati in parallelo (computed frontend, non salvato):**
+
+**Metodo 1 — Uth (da FC):**
+```
+VO2max = 15 × (FC_max / FC_rest)
+```
+Richiede: `fc_max` e `fc_rest`. Precisione moderata, utile anche senza dati di gara.
+
+**Metodo 2 — Jack Daniels VDOT (da tempo di gara):**
+```
+v     = distance_m / time_min          (m/min)
+VO2   = -4.60 + 0.182258×v + 0.000104×v²
+%VO2  = 0.8 + 0.1894393×e^(-0.012778×t) + 0.2989558×e^(-0.1932605×t)
+VO2max = VO2 / %VO2
+```
+Dove `t` è il tempo in minuti. Distanza preferita: 5000m; fallback: 10km.
+
+**Display:** pannello card sotto le zone, con due righe:
+- `VO2max (Uth):       48.2 ml/kg/min`  — visibile solo se fc_max e fc_rest disponibili
+- `VO2max (VDOT 5km):  50.1 ml/kg/min`  — visibile solo se tempo 5000m o 10km disponibile
+
+Entrambe le stime mostrate simultaneamente quando i dati lo permettono, ciascuna con etichetta del metodo.
+
 **History columns:** date, FC max, Soglia an., 10km, Maratona (formatted HH:MM:SS).
 
 **Charts tab:** TrendChart with FC max, soglia aerobica, soglia anaerobica over time.
