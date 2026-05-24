@@ -95,12 +95,30 @@ export interface SpeedMeasurement {
   sprint_10m_s?: number
   sprint_30m_s?: number
   sprint_60m_s?: number
+  sprint_100m_s?: number
+  sprint_400m_s?: number
   vertical_jump_cm?: number
   horizontal_jump_cm?: number
   watts_estimated?: number
   notes?: string
 }
 export type NewSpeedMeasurement = Omit<SpeedMeasurement, 'id' | 'athlete_id' | 'watts_estimated'>
+
+export interface RunningMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  dist_5000m_s?: number
+  dist_10km_s?: number
+  dist_half_s?: number
+  dist_marathon_s?: number
+  fc_max?: number
+  fc_rest?: number
+  threshold_aerobic?: number
+  threshold_anaerobic?: number
+  notes?: string
+}
+export type NewRunningMeasurement = Omit<RunningMeasurement, 'id' | 'athlete_id'>
 
 export interface AnthropometryMeasurement {
   id: number
