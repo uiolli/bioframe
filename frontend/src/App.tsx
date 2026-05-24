@@ -10,6 +10,7 @@ import FlexibilityPage from './pages/sections/FlexibilityPage'
 import SpeedPage from './pages/sections/SpeedPage'
 import AnthropometryPage from './pages/sections/AnthropometryPage'
 import WellnessPage from './pages/sections/WellnessPage'
+import RunningPage from './pages/sections/RunningPage'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="speed" element={<SpeedPage />} />
         <Route path="anthropometry" element={<AnthropometryPage />} />
         <Route path="wellness" element={<WellnessPage />} />
+        <Route path="running" element={<RunningPage />} />
       </Route>
     </Routes>
   )

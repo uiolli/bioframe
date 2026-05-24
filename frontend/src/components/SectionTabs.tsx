@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { Activity, Scale, Dumbbell, Heart, Zap, Wind, Ruler, Brain } from 'lucide-react'
+import { Activity, Scale, Dumbbell, Heart, Zap, Wind, Ruler, Brain, Timer } from 'lucide-react'
 
 const SECTIONS = [
   { id: 'somatotype',       label: 'Somatotipo',   icon: Activity, color: '#f0b040' },
@@ -8,6 +8,7 @@ const SECTIONS = [
   { id: 'endurance',        label: 'Endurance',    icon: Heart,    color: '#4CAF50' },
   { id: 'flexibility',      label: 'Flessibilità', icon: Zap,      color: '#ab6be0' },
   { id: 'speed',            label: 'Velocità',     icon: Wind,     color: '#ff9800' },
+  { id: 'running',          label: 'Corsa',        icon: Timer,    color: '#f06292' },
   { id: 'anthropometry',    label: 'Antropometria',icon: Ruler,    color: '#26c6da' },
   { id: 'wellness',         label: 'Wellness',     icon: Brain,    color: '#ef9a9a' },
 ]
