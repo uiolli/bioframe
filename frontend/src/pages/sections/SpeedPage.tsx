@@ -13,13 +13,20 @@ type View = 'insert' | 'history' | 'charts'
 // but the backend uses it to derive watts_estimated. Keep it only in the form.
 type SpeedForm = NewSpeedMeasurement & { body_weight_kg?: number }
 
-const EMPTY: SpeedForm = { date: new Date().toISOString().split('T')[0], body_weight_kg: 0 }
+const EMPTY: SpeedForm = {
+  date: new Date().toISOString().split('T')[0],
+  body_weight_kg: 0,
+  sprint_100m_s: undefined,
+  sprint_400m_s: undefined,
+}
 
 const COLS: Column<SpeedMeasurement>[] = [
-  { key: 'sprint_10m_s', label: '10m', format: v => `${v}s` },
-  { key: 'sprint_30m_s', label: '30m', format: v => `${v}s` },
-  { key: 'vertical_jump_cm', label: 'CMJ', format: v => `${v} cm` },
-  { key: 'watts_estimated', label: 'Watt', format: v => `${v} W` },
+  { key: 'sprint_10m_s',  label: '10m',  format: v => v ? `${v}s` : '—' },
+  { key: 'sprint_30m_s',  label: '30m',  format: v => v ? `${v}s` : '—' },
+  { key: 'sprint_100m_s', label: '100m', format: v => v ? `${v}s` : '—' },
+  { key: 'sprint_400m_s', label: '400m', format: v => v ? `${v}s` : '—' },
+  { key: 'vertical_jump_cm', label: 'CMJ',  format: v => v ? `${v} cm` : '—' },
+  { key: 'watts_estimated',  label: 'Watt', format: v => v ? `${v} W` : '—' },
 ]
 
 export default function SpeedPage() {
@@ -51,7 +58,14 @@ export default function SpeedPage() {
   }
 
   function startEdit(m: SpeedMeasurement) {
-    setForm({ date: m.date, body_weight_kg: 0, sprint_10m_s: m.sprint_10m_s, sprint_30m_s: m.sprint_30m_s, sprint_60m_s: m.sprint_60m_s, vertical_jump_cm: m.vertical_jump_cm, horizontal_jump_cm: m.horizontal_jump_cm, notes: m.notes })
+    setForm({
+      date: m.date, body_weight_kg: 0,
+      sprint_10m_s: m.sprint_10m_s, sprint_30m_s: m.sprint_30m_s,
+      sprint_60m_s: m.sprint_60m_s, sprint_100m_s: m.sprint_100m_s,
+      sprint_400m_s: m.sprint_400m_s,
+      vertical_jump_cm: m.vertical_jump_cm, horizontal_jump_cm: m.horizontal_jump_cm,
+      notes: m.notes,
+    })
     setEditId(m.id); setView('insert')
   }
 
@@ -78,6 +92,8 @@ export default function SpeedPage() {
               <div className="field-group"><label>10m (s)</label><input type="number" step="0.01" value={form.sprint_10m_s ?? ''} onChange={setF('sprint_10m_s')} /></div>
               <div className="field-group"><label>30m (s)</label><input type="number" step="0.01" value={form.sprint_30m_s ?? ''} onChange={setF('sprint_30m_s')} /></div>
               <div className="field-group"><label>60m (s)</label><input type="number" step="0.01" value={form.sprint_60m_s ?? ''} onChange={setF('sprint_60m_s')} /></div>
+              <div className="field-group"><label>100m (s)</label><input type="number" step="0.01" value={form.sprint_100m_s ?? ''} onChange={setF('sprint_100m_s')} /></div>
+              <div className="field-group"><label>400m (s)</label><input type="number" step="0.01" value={form.sprint_400m_s ?? ''} onChange={setF('sprint_400m_s')} /></div>
             </div>
           </div>
           <div className="form-section">
