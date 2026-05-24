@@ -148,3 +148,46 @@ export interface WellnessMeasurement {
   notes?: string
 }
 export type NewWellnessMeasurement = Omit<WellnessMeasurement, 'id' | 'athlete_id'>
+
+export interface StrongfirstTestSfg1 {
+  id: number; athlete_id: number; date: string;
+  kb_weight_kg?: number; body_weight_kg?: number;
+  snatch_reps?: number; snatch_time_s?: number;
+  snatch_pass?: number; tgu_pass?: number;
+  press_pass?: number; deadlift_pass?: number;
+  overall_pass?: number; notes?: string;
+}
+export type NewStrongfirstTestSfg1 = Omit<StrongfirstTestSfg1, 'id' | 'athlete_id' | 'snatch_pass' | 'overall_pass'>
+
+export interface StrongfirstTestSfg2 {
+  id: number; athlete_id: number; date: string;
+  kb_weight_kg?: number; double_kb_weight_kg?: number; body_weight_kg?: number;
+  snatch_pass?: number; tgu_pass?: number; press_pass?: number;
+  double_press_pass?: number; double_front_squat_pass?: number;
+  pistol_squat_pass?: number; double_cj_pass?: number;
+  overall_pass?: number; notes?: string;
+}
+export type NewStrongfirstTestSfg2 = Omit<StrongfirstTestSfg2, 'id' | 'athlete_id' | 'overall_pass'>
+
+export interface StrongfirstSs {
+  id: number; athlete_id: number; date: string;
+  kb_weight_kg?: number; swings_sets?: number;
+  swings_reps_per_set?: number; tgu_reps_per_side?: number;
+  time_total_s?: number; notes?: string;
+}
+export type NewStrongfirstSs = Omit<StrongfirstSs, 'id' | 'athlete_id'>
+
+export interface StrongfirstEtk {
+  id: number; athlete_id: number; date: string;
+  kb_weight_kg?: number; ladder_rungs?: number; ladder_sets?: number;
+  pullup_sets?: number; pullup_reps?: number;
+  swing_sets?: number; swing_reps_per_set?: number; notes?: string;
+}
+export type NewStrongfirstEtk = Omit<StrongfirstEtk, 'id' | 'athlete_id'>
+
+export interface StrongfirstPm {
+  id: number; athlete_id: number; date: string;
+  kb_weight_kg?: number; swing_sets?: number;
+  swing_reps_per_set?: number; tgu_reps_per_side?: number; notes?: string;
+}
+export type NewStrongfirstPm = Omit<StrongfirstPm, 'id' | 'athlete_id'>
