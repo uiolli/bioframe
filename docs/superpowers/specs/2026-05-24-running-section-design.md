@@ -155,7 +155,17 @@ function formatHMS(secs?: number): string
    - Priority: if `threshold_anaerobic` is set → Friel LTHR method; else if `fc_max` → % FC max; else show hint.
    - Shows label showing which method is active.
 
-**Zone calculation (Friel LTHR):**
+**Zone calculation — priority (first match wins):**
+
+1. `threshold_anaerobic` valorizzato → **Friel LTHR**
+2. `fc_max` + `fc_rest` entrambi valorizzati → **Karvonen HRR**
+3. Solo `fc_max` → **% FC max semplice**
+
+Il pannello zone mostra un'etichetta che indica quale metodo è attivo.
+
+---
+
+**Metodo 1 — Friel LTHR:**
 
 | Zone | Name | Range |
 |------|------|-------|
@@ -165,15 +175,33 @@ function formatHMS(secs?: number): string
 | Z4 | Soglia Lattato | 95–99% LTHR |
 | Z5 | VO2max / Anaerobica | ≥ 100% LTHR |
 
-**Zone calculation (FC max fallback):**
+---
 
-| Zone | Name | Range |
+**Metodo 2 — Karvonen (Heart Rate Reserve):**
+
+Formula: `HR_zona = FC_rest + (% × (FC_max − FC_rest))`
+
+| Zone | Name | % HRR |
 |------|------|-------|
-| Z1 | Recupero Attivo | 50–60% FC max |
-| Z2 | Base Aerobica | 60–70% FC max |
-| Z3 | Aerobica Sviluppo | 70–80% FC max |
-| Z4 | Soglia Lattato | 80–90% FC max |
-| Z5 | VO2max / Anaerobica | 90–100% FC max |
+| Z1 | Recupero Attivo | 50–60% |
+| Z2 | Base Aerobica | 60–70% |
+| Z3 | Aerobica Sviluppo | 70–80% |
+| Z4 | Soglia Lattato | 80–90% |
+| Z5 | VO2max / Anaerobica | 90–100% |
+
+---
+
+**Metodo 3 — % FC max (fallback):**
+
+| Zone | Name | % FC max |
+|------|------|---------|
+| Z1 | Recupero Attivo | 50–60% |
+| Z2 | Base Aerobica | 60–70% |
+| Z3 | Aerobica Sviluppo | 70–80% |
+| Z4 | Soglia Lattato | 80–90% |
+| Z5 | VO2max / Anaerobica | 90–100% |
+
+---
 
 Zone display: colored row per zone with name, bpm range (e.g., "142–149 bpm"), horizontal bar proportional to the range width relative to fc_max.
 
