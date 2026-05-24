@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { Pencil, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
+
+export interface Column<T> {
+  key: keyof T
+  label: string
+  format?: (val: unknown) => string
+}
+
+interface Props<T extends { id: number; date: string }> {
+  measurements: T[]
+  columns: Column<T>[]
+  onEdit: (m: T) => void
+  onDelete: (id: number) => void
+}
+
+export default function MeasurementHistory<T extends { id: number; date: string }>({
+  measurements, columns, onEdit, onDelete,
+}: Props<T>) {
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null)
+  const [sortAsc, setSortAsc] = useState(false)
+
+  const sorted = [...measurements].sort((a, b) =>
+    sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
+  )
+
+  if (sorted.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+        Nessuna misurazione registrata
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+        <button className="icon-btn" onClick={() => setSortAsc(v => !v)} style={{ fontSize: '0.72rem', gap: 4, display: 'flex', alignItems: 'center' }}>
+          {sortAsc ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {sortAsc ? 'Meno recente' : 'Più recente'}
+        </button>
+      </div>
+
+      {sorted.map(m => (
+        <div key={m.id} style={{
+          background: 'var(--bg-card)', border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-md)', padding: '12px 14px',
+          display: 'flex', alignItems: 'center', gap: 12,
+        }}>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', minWidth: 90 }}>
+            {new Date(m.date).toLocaleDateString('it-IT')}
+          </span>
+          <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+            {columns.map(col => {
+              const val = m[col.key]
+              if (val == null) return null
+              return (
+                <span key={String(col.key)} style={{ fontSize: '0.82rem' }}>
+                  <span style={{ color: 'var(--text-muted)', marginRight: 4 }}>{col.label}</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                    {col.format ? col.format(val) : String(val)}
+                  </span>
+                </span>
+              )
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {confirmDelete === m.id ? (
+              <>
+                <button className="btn btn-danger" style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onClick={() => { onDelete(m.id); setConfirmDelete(null) }}>
+                  Conferma
+                </button>
+                <button className="btn btn-ghost" style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onClick={() => setConfirmDelete(null)}>
+                  Annulla
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="icon-btn" onClick={() => onEdit(m)}><Pencil size={14} /></button>
+                <button className="icon-btn" onClick={() => setConfirmDelete(m.id)} style={{ color: 'var(--accent-endo)' }}>
+                  <Trash2 size={14} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
