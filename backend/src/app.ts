@@ -12,6 +12,11 @@ import speedRouter from './routes/speed'
 import anthropometryRouter from './routes/anthropometry'
 import wellnessRouter from './routes/wellness'
 import runningRouter from './routes/running'
+import strongfirstTestSfg1Router from './routes/strongfirst-test-sfg1'
+import strongfirstTestSfg2Router from './routes/strongfirst-test-sfg2'
+import strongfirstSsRouter from './routes/strongfirst-ss'
+import strongfirstEtkRouter from './routes/strongfirst-etk'
+import strongfirstPmRouter from './routes/strongfirst-pm'
 
 export function createApp(db: Database.Database) {
   const app = express()
@@ -29,6 +34,11 @@ export function createApp(db: Database.Database) {
   app.use('/api/athletes', anthropometryRouter(db))
   app.use('/api/athletes', wellnessRouter(db))
   app.use('/api/athletes', runningRouter(db))
+  app.use('/api/athletes', strongfirstTestSfg1Router(db))
+  app.use('/api/athletes', strongfirstTestSfg2Router(db))
+  app.use('/api/athletes', strongfirstSsRouter(db))
+  app.use('/api/athletes', strongfirstEtkRouter(db))
+  app.use('/api/athletes', strongfirstPmRouter(db))
 
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err.stack)
