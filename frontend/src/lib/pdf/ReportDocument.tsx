@@ -46,7 +46,21 @@ function fmtDate(iso: string) {
 
 function fmtTime(s?: number): string {
   if (s == null) return '-'
-  return `${Math.floor(s / 60)}'${String(s % 60).padStart(2, '0')}`
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = Math.round(s % 60)
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+  return `${m}:${String(sec).padStart(2, '0')}`
+}
+
+function deltaTimeStr(prev: number | undefined, curr: number | undefined): string {
+  if (prev == null || curr == null) return ''
+  const d = curr - prev
+  const abs = Math.abs(d)
+  const sign = d > 0 ? '+' : '-'
+  const m = Math.floor(abs / 60)
+  const s = Math.round(abs % 60)
+  return `${sign}${m}'${String(s).padStart(2, '0')}`
 }
 
 function deltaStr(prev: number | undefined, curr: number | undefined, digits = 1): string {
@@ -288,14 +302,14 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Running" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
         introText={REPORT_TEXTS.running.intro}
         metrics={[
-          { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: '', deltaPositive: null },
-          { label: '10 km', value: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-', delta: deltaStr(prev?.dist_10km_s, last.dist_10km_s, 0), deltaPositive: deltaPos(prev?.dist_10km_s, last.dist_10km_s, false) },
-          { label: 'FC max', value: last.fc_max != null ? `${last.fc_max} bpm` : '-', delta: '', deltaPositive: null },
+          { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: deltaTimeStr(prev?.dist_5000m_s, last.dist_5000m_s), deltaPositive: deltaPos(prev?.dist_5000m_s, last.dist_5000m_s, false) },
+          { label: '10 km', value: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-', delta: deltaTimeStr(prev?.dist_10km_s, last.dist_10km_s), deltaPositive: deltaPos(prev?.dist_10km_s, last.dist_10km_s, false) },
+          { label: 'Mezza maratona', value: last.dist_half_s != null ? fmtTime(last.dist_half_s) : '-', delta: deltaTimeStr(prev?.dist_half_s, last.dist_half_s), deltaPositive: deltaPos(prev?.dist_half_s, last.dist_half_s, false) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), '5 km': fmtTime(m.dist_5000m_s), '10 km': fmtTime(m.dist_10km_s), Mezza: fmtTime(m.dist_half_s) }))}
+        tableData={ms.map(m => ({ Data: fmtDate(m.date), '5 km': fmtTime(m.dist_5000m_s), '10 km': fmtTime(m.dist_10km_s), Mezza: fmtTime(m.dist_half_s), Maratona: fmtTime(m.dist_marathon_s) }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: '5 km', key: '5 km' },
-          { header: '10 km', key: '10 km' }, { header: 'Mezza', key: 'Mezza' },
+          { header: '10 km', key: '10 km' }, { header: 'Mezza', key: 'Mezza' }, { header: 'Maratona', key: 'Maratona' },
         ]}
         interpretationText={interp}
       />

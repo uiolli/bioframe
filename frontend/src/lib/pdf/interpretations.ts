@@ -127,11 +127,19 @@ export const interpret = {
   running(ms: RunningMeasurement[]): string {
     if (ms.length === 0) return 'Nessuna misurazione disponibile.'
     const last = ms[0], first = ms[ms.length - 1]
-    const fmtTime = (s?: number) => s == null ? '-' : `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}`
+    const fmtTime = (s?: number) => {
+      if (s == null) return '-'
+      const h = Math.floor(s / 3600)
+      const m = Math.floor((s % 3600) / 60)
+      const sec = Math.round(s % 60)
+      if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`
+      return `${m}:${String(sec).padStart(2,'0')}`
+    }
     const parts: string[] = []
     if (last.dist_5000m_s != null) parts.push(`5km: ${fmtTime(last.dist_5000m_s)}`)
     if (last.dist_10km_s != null) parts.push(`10km: ${fmtTime(last.dist_10km_s)}`)
     if (last.dist_half_s != null) parts.push(`Mezza: ${fmtTime(last.dist_half_s)}`)
+    if (last.dist_marathon_s != null) parts.push(`Maratona: ${fmtTime(last.dist_marathon_s)}`)
     if (ms.length > 1 && last.dist_10km_s != null && first.dist_10km_s != null) {
       const t = trend(first.dist_10km_s, last.dist_10km_s, false)
       return `Performance 10km ${t === 'miglioramento' ? 'in miglioramento' : t === 'peggioramento' ? 'in calo' : 'stabile'} (${fmtTime(first.dist_10km_s)} - ${fmtTime(last.dist_10km_s)}). ${parts.join(', ')}.`
