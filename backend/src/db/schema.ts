@@ -1,4 +1,3 @@
-// bioframe/backend/src/db/schema.ts
 import Database from 'better-sqlite3'
 import path from 'path'
 
@@ -77,7 +76,8 @@ const SCHEMA_SQL = `
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
     athlete_id         INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
     date               TEXT NOT NULL,
-    sprint_10m_s       REAL, sprint_30m_s      REAL, sprint_60m_s REAL,
+    sprint_10m_s       REAL, sprint_30m_s      REAL, sprint_60m_s  REAL,
+    sprint_100m_s      REAL, sprint_400m_s     REAL,
     vertical_jump_cm   REAL, horizontal_jump_cm REAL,
     watts_estimated    REAL,
     notes              TEXT
@@ -105,6 +105,21 @@ const SCHEMA_SQL = `
     readiness_score INTEGER,
     notes           TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS running_measurements (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id          INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date                TEXT NOT NULL,
+    dist_5000m_s        REAL,
+    dist_10km_s         REAL,
+    dist_half_s         REAL,
+    dist_marathon_s     REAL,
+    fc_max              REAL,
+    fc_rest             REAL,
+    threshold_aerobic   REAL,
+    threshold_anaerobic REAL,
+    notes               TEXT
+  );
 `
 
 export function initDb(dbPath?: string): Database.Database {
@@ -113,5 +128,9 @@ export function initDb(dbPath?: string): Database.Database {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(SCHEMA_SQL)
+  // Migrate existing speed_measurements tables that pre-date the 100m/400m columns
+  for (const col of ['sprint_100m_s', 'sprint_400m_s']) {
+    try { db.exec(`ALTER TABLE speed_measurements ADD COLUMN ${col} REAL`) } catch {}
+  }
   return db
 }
