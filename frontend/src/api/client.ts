@@ -8,6 +8,7 @@ import type {
   SpeedMeasurement, NewSpeedMeasurement,
   AnthropometryMeasurement, NewAnthropometryMeasurement,
   WellnessMeasurement, NewWellnessMeasurement,
+  RunningMeasurement, NewRunningMeasurement,
 } from '@shared/types'
 
 const BASE = 'http://localhost:3001'
@@ -78,5 +79,14 @@ export const api = {
     create: (aid: number, d: NewWellnessMeasurement) => req<WellnessMeasurement>(`/api/athletes/${aid}/wellness`, { method: 'POST', body: JSON.stringify(d) }),
     update: (aid: number, id: number, d: NewWellnessMeasurement) => req<WellnessMeasurement>(`/api/athletes/${aid}/wellness/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
     delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/wellness/${id}`, { method: 'DELETE' }),
+  },
+  running: {
+    list:   (aid: number) => req<RunningMeasurement[]>(`/api/athletes/${aid}/running`),
+    create: (aid: number, d: NewRunningMeasurement) =>
+      req<RunningMeasurement>(`/api/athletes/${aid}/running`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewRunningMeasurement) =>
+      req<RunningMeasurement>(`/api/athletes/${aid}/running/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) =>
+      req<void>(`/api/athletes/${aid}/running/${id}`, { method: 'DELETE' }),
   },
 }
