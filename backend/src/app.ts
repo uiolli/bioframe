@@ -11,6 +11,7 @@ import flexibilityRouter from './routes/flexibility'
 import speedRouter from './routes/speed'
 import anthropometryRouter from './routes/anthropometry'
 import wellnessRouter from './routes/wellness'
+import runningRouter from './routes/running'
 
 export function createApp(db: Database.Database) {
   const app = express()
@@ -27,6 +28,7 @@ export function createApp(db: Database.Database) {
   app.use('/api/athletes', speedRouter(db))
   app.use('/api/athletes', anthropometryRouter(db))
   app.use('/api/athletes', wellnessRouter(db))
+  app.use('/api/athletes', runningRouter(db))
 
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err.stack)
