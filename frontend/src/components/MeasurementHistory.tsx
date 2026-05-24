@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Pencil, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 
 export interface Column<T> {
   key: keyof T
   label: string
-  format?: (val: unknown) => string
+  format?: (val: unknown) => ReactNode
 }
 
 interface Props<T extends { id: number; date: string }> {

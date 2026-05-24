@@ -9,6 +9,11 @@ import type {
   AnthropometryMeasurement, NewAnthropometryMeasurement,
   WellnessMeasurement, NewWellnessMeasurement,
   RunningMeasurement, NewRunningMeasurement,
+  StrongfirstTestSfg1, NewStrongfirstTestSfg1,
+  StrongfirstTestSfg2, NewStrongfirstTestSfg2,
+  StrongfirstSs, NewStrongfirstSs,
+  StrongfirstEtk, NewStrongfirstEtk,
+  StrongfirstPm, NewStrongfirstPm,
 } from '@shared/types'
 
 const BASE = 'http://localhost:3001'
@@ -88,5 +93,35 @@ export const api = {
       req<RunningMeasurement>(`/api/athletes/${aid}/running/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
     delete: (aid: number, id: number) =>
       req<void>(`/api/athletes/${aid}/running/${id}`, { method: 'DELETE' }),
+  },
+  strongfirstTestSfg1: {
+    list:   (aid: number) => req<StrongfirstTestSfg1[]>(`/api/athletes/${aid}/strongfirst-test-sfg1`),
+    create: (aid: number, d: NewStrongfirstTestSfg1) => req<StrongfirstTestSfg1>(`/api/athletes/${aid}/strongfirst-test-sfg1`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrongfirstTestSfg1) => req<StrongfirstTestSfg1>(`/api/athletes/${aid}/strongfirst-test-sfg1/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strongfirst-test-sfg1/${id}`, { method: 'DELETE' }),
+  },
+  strongfirstTestSfg2: {
+    list:   (aid: number) => req<StrongfirstTestSfg2[]>(`/api/athletes/${aid}/strongfirst-test-sfg2`),
+    create: (aid: number, d: NewStrongfirstTestSfg2) => req<StrongfirstTestSfg2>(`/api/athletes/${aid}/strongfirst-test-sfg2`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrongfirstTestSfg2) => req<StrongfirstTestSfg2>(`/api/athletes/${aid}/strongfirst-test-sfg2/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strongfirst-test-sfg2/${id}`, { method: 'DELETE' }),
+  },
+  strongfirstSs: {
+    list:   (aid: number) => req<StrongfirstSs[]>(`/api/athletes/${aid}/strongfirst-ss`),
+    create: (aid: number, d: NewStrongfirstSs) => req<StrongfirstSs>(`/api/athletes/${aid}/strongfirst-ss`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrongfirstSs) => req<StrongfirstSs>(`/api/athletes/${aid}/strongfirst-ss/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strongfirst-ss/${id}`, { method: 'DELETE' }),
+  },
+  strongfirstEtk: {
+    list:   (aid: number) => req<StrongfirstEtk[]>(`/api/athletes/${aid}/strongfirst-etk`),
+    create: (aid: number, d: NewStrongfirstEtk) => req<StrongfirstEtk>(`/api/athletes/${aid}/strongfirst-etk`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrongfirstEtk) => req<StrongfirstEtk>(`/api/athletes/${aid}/strongfirst-etk/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strongfirst-etk/${id}`, { method: 'DELETE' }),
+  },
+  strongfirstPm: {
+    list:   (aid: number) => req<StrongfirstPm[]>(`/api/athletes/${aid}/strongfirst-pm`),
+    create: (aid: number, d: NewStrongfirstPm) => req<StrongfirstPm>(`/api/athletes/${aid}/strongfirst-pm`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrongfirstPm) => req<StrongfirstPm>(`/api/athletes/${aid}/strongfirst-pm/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strongfirst-pm/${id}`, { method: 'DELETE' }),
   },
 }

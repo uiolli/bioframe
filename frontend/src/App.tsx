@@ -11,6 +11,7 @@ import SpeedPage from './pages/sections/SpeedPage'
 import AnthropometryPage from './pages/sections/AnthropometryPage'
 import WellnessPage from './pages/sections/WellnessPage'
 import RunningPage from './pages/sections/RunningPage'
+import StrongFirstPage from './pages/sections/StrongFirstPage'
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="anthropometry" element={<AnthropometryPage />} />
         <Route path="wellness" element={<WellnessPage />} />
         <Route path="running" element={<RunningPage />} />
+        <Route path="strongfirst" element={<StrongFirstPage />} />
       </Route>
     </Routes>
   )
