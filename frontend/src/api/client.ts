@@ -1,0 +1,82 @@
+import type {
+  Athlete, NewAthlete,
+  SomatotypeMeasurement, NewSomatotypeMeasurement,
+  BodyCompositionMeasurement, NewBodyCompositionMeasurement,
+  StrengthMeasurement, NewStrengthMeasurement,
+  EnduranceMeasurement, NewEnduranceMeasurement,
+  FlexibilityMeasurement, NewFlexibilityMeasurement,
+  SpeedMeasurement, NewSpeedMeasurement,
+  AnthropometryMeasurement, NewAnthropometryMeasurement,
+  WellnessMeasurement, NewWellnessMeasurement,
+} from '@shared/types'
+
+const BASE = 'http://localhost:3001'
+
+async function req<T>(path: string, opts?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  })
+  if (res.status === 204) return undefined as T
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
+  return data
+}
+
+export const api = {
+  athletes: {
+    list: () => req<Athlete[]>('/api/athletes'),
+    get: (id: number) => req<Athlete>(`/api/athletes/${id}`),
+    create: (d: NewAthlete) => req<Athlete>('/api/athletes', { method: 'POST', body: JSON.stringify(d) }),
+    update: (id: number, d: Partial<NewAthlete>) => req<Athlete>(`/api/athletes/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (id: number) => req<void>(`/api/athletes/${id}`, { method: 'DELETE' }),
+  },
+  somatotype: {
+    list: (aid: number) => req<SomatotypeMeasurement[]>(`/api/athletes/${aid}/somatotype`),
+    create: (aid: number, d: NewSomatotypeMeasurement) => req<SomatotypeMeasurement>(`/api/athletes/${aid}/somatotype`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewSomatotypeMeasurement) => req<SomatotypeMeasurement>(`/api/athletes/${aid}/somatotype/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/somatotype/${id}`, { method: 'DELETE' }),
+  },
+  bodyComposition: {
+    list: (aid: number) => req<BodyCompositionMeasurement[]>(`/api/athletes/${aid}/body-composition`),
+    create: (aid: number, d: NewBodyCompositionMeasurement) => req<BodyCompositionMeasurement>(`/api/athletes/${aid}/body-composition`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewBodyCompositionMeasurement) => req<BodyCompositionMeasurement>(`/api/athletes/${aid}/body-composition/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/body-composition/${id}`, { method: 'DELETE' }),
+  },
+  strength: {
+    list: (aid: number) => req<StrengthMeasurement[]>(`/api/athletes/${aid}/strength`),
+    create: (aid: number, d: NewStrengthMeasurement) => req<StrengthMeasurement>(`/api/athletes/${aid}/strength`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewStrengthMeasurement) => req<StrengthMeasurement>(`/api/athletes/${aid}/strength/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/strength/${id}`, { method: 'DELETE' }),
+  },
+  endurance: {
+    list: (aid: number) => req<EnduranceMeasurement[]>(`/api/athletes/${aid}/endurance`),
+    create: (aid: number, d: NewEnduranceMeasurement) => req<EnduranceMeasurement>(`/api/athletes/${aid}/endurance`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewEnduranceMeasurement) => req<EnduranceMeasurement>(`/api/athletes/${aid}/endurance/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/endurance/${id}`, { method: 'DELETE' }),
+  },
+  flexibility: {
+    list: (aid: number) => req<FlexibilityMeasurement[]>(`/api/athletes/${aid}/flexibility`),
+    create: (aid: number, d: NewFlexibilityMeasurement) => req<FlexibilityMeasurement>(`/api/athletes/${aid}/flexibility`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewFlexibilityMeasurement) => req<FlexibilityMeasurement>(`/api/athletes/${aid}/flexibility/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/flexibility/${id}`, { method: 'DELETE' }),
+  },
+  speed: {
+    list: (aid: number) => req<SpeedMeasurement[]>(`/api/athletes/${aid}/speed`),
+    create: (aid: number, d: NewSpeedMeasurement) => req<SpeedMeasurement>(`/api/athletes/${aid}/speed`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewSpeedMeasurement) => req<SpeedMeasurement>(`/api/athletes/${aid}/speed/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/speed/${id}`, { method: 'DELETE' }),
+  },
+  anthropometry: {
+    list: (aid: number) => req<AnthropometryMeasurement[]>(`/api/athletes/${aid}/anthropometry`),
+    create: (aid: number, d: NewAnthropometryMeasurement) => req<AnthropometryMeasurement>(`/api/athletes/${aid}/anthropometry`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewAnthropometryMeasurement) => req<AnthropometryMeasurement>(`/api/athletes/${aid}/anthropometry/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/anthropometry/${id}`, { method: 'DELETE' }),
+  },
+  wellness: {
+    list: (aid: number) => req<WellnessMeasurement[]>(`/api/athletes/${aid}/wellness`),
+    create: (aid: number, d: NewWellnessMeasurement) => req<WellnessMeasurement>(`/api/athletes/${aid}/wellness`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewWellnessMeasurement) => req<WellnessMeasurement>(`/api/athletes/${aid}/wellness/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/wellness/${id}`, { method: 'DELETE' }),
+  },
+}
