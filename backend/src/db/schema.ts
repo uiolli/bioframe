@@ -120,6 +120,53 @@ const SCHEMA_SQL = `
     threshold_anaerobic REAL,
     notes               TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS strongfirst_test_sfg1 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kb_weight_kg REAL, body_weight_kg REAL,
+    snatch_reps INTEGER, snatch_time_s INTEGER,
+    snatch_pass INTEGER, tgu_pass INTEGER,
+    press_pass INTEGER, deadlift_pass INTEGER,
+    overall_pass INTEGER, notes TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS strongfirst_test_sfg2 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kb_weight_kg REAL, double_kb_weight_kg REAL, body_weight_kg REAL,
+    snatch_pass INTEGER, tgu_pass INTEGER, press_pass INTEGER,
+    double_press_pass INTEGER, double_front_squat_pass INTEGER,
+    pistol_squat_pass INTEGER, double_cj_pass INTEGER,
+    overall_pass INTEGER, notes TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS strongfirst_ss (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kb_weight_kg REAL, swings_sets INTEGER, swings_reps_per_set INTEGER,
+    tgu_reps_per_side INTEGER, time_total_s INTEGER, notes TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS strongfirst_etk (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kb_weight_kg REAL, ladder_rungs INTEGER, ladder_sets INTEGER,
+    pullup_sets INTEGER, pullup_reps INTEGER,
+    swing_sets INTEGER, swing_reps_per_set INTEGER, notes TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS strongfirst_pm (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kb_weight_kg REAL, swing_sets INTEGER,
+    swing_reps_per_set INTEGER, tgu_reps_per_side INTEGER, notes TEXT
+  );
 `
 
 export function initDb(dbPath?: string): Database.Database {
