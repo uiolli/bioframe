@@ -48,6 +48,18 @@ Mostrare all'atleta come cambia il suo corpo nel tempo, con una figura gradevole
 - Sono selezionabili solo le zone misurate in entrambe le date. Il ritaglio «Vita e fianchi» richiede almeno una delle due misure, lo stesso vale per «Spalle e torace».
 - Su sfondo chiaro la figura usa la stessa geometria, con colori adatti alla stampa.
 
+## Colori
+Verificati nel prototipo sullo sfondo delle schede e su bianco.
+
+| Elemento | Schermo | PDF |
+|---|---|---|
+| Corpo (sfumatura) | `#cfcfde` → `#9090a8` (`--text-secondary`) | uguale |
+| Capelli | `#5a5a72` (`--text-muted`) | uguale |
+| Abbigliamento | `#4a4a60` | uguale |
+| Contorno di confronto | `#26c6da`, già usato nei grafici | `#0e7c8b` |
+
+Rosso, ambra e blu restano riservati a endo, meso ed ecto: la figura non li usa mai. L'ambra resta l'accento dei controlli dell'interfaccia (pulsanti attivi), come nel resto dell'app.
+
 ## Struttura del codice
 - `frontend/src/lib/silhouette/geometry.ts`: funzioni pure, misure → contorni e ritagli delle zone. Nessuna dipendenza da React.
 - `frontend/src/lib/silhouette/measures.ts`: abbinamento per data, stime, regola del confronto, zone preselezionate.
