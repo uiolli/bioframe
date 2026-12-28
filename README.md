@@ -1,0 +1,69 @@
+# BioFrame
+
+Strumento di profilazione atleti — monorepo con API REST (backend) e interfaccia React (frontend). Traccia più ambiti di misurazione per atleta (somatotipo, composizione corporea, forza, resistenza, flessibilità, velocità, antropometria, benessere).
+
+---
+
+## Requisiti di sistema
+
+- **Node.js 18 o superiore** — https://nodejs.org
+- **npm** (incluso con Node.js)
+
+```bash
+node --version
+npm --version
+```
+
+---
+
+## Setup (una volta sola)
+
+Dalla cartella del progetto:
+
+```bash
+npm run install:all
+```
+
+Installa le dipendenze di root, `backend/` e `frontend/`.
+
+---
+
+## Avvio (sviluppo)
+
+```bash
+npm run dev
+```
+
+Avvia contemporaneamente:
+- Backend (Express) su `http://localhost:3001`
+- Frontend (Vite) su `http://localhost:5173`
+
+Apri il browser su **http://localhost:5173**.
+
+---
+
+## Database
+
+Il database SQLite (`backend/bioframe.db`) viene creato automaticamente al primo avvio del backend — non serve alcuna inizializzazione manuale. È escluso da git (`.gitignore`), insieme ai file `-wal`/`-shm` generati da SQLite in modalità WAL.
+
+---
+
+## Test
+
+```bash
+cd backend
+npm test          # vitest run — test API contro DB in-memory
+npm run test:watch
+```
+
+---
+
+## Struttura del progetto
+
+```
+backend/     Express + TypeScript + better-sqlite3 (SQLite)
+frontend/    React + TypeScript + Vite + Chart.js
+shared/      types.ts — tipi condivisi tra backend e frontend
+```
+
+Per i dettagli architetturali (pattern delle route, calcoli derivati, struttura frontend) vedi [CLAUDE.md](CLAUDE.md).

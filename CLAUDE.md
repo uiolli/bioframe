@@ -1,0 +1,89 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+BioFrame is an athlete profiling tool — a monorepo with a REST API backend and a React frontend. It tracks multiple measurement domains per athlete (somatotype, body composition, strength, endurance, flexibility, speed, anthropometry, wellness).
+
+## Commands
+
+### Development (both services together)
+```
+npm run dev          # starts backend (port 3001) + frontend (port 5173) concurrently
+npm run install:all  # install all dependencies root + backend + frontend
+```
+
+### Backend only
+```
+cd backend
+npm run dev          # tsx watch src/index.ts
+npm run build        # tsc
+npm test             # vitest run (all tests)
+npm run test:watch   # vitest in watch mode
+```
+
+### Frontend only
+```
+cd frontend
+npm run dev          # vite dev server
+npm run build        # tsc + vite build
+```
+
+### Running a single test file
+```
+cd backend
+npx vitest run tests/somatotype.test.ts
+```
+
+## Architecture
+
+### Monorepo layout
+```
+backend/     Express + TypeScript + better-sqlite3 (SQLite)
+frontend/    React + TypeScript + Vite + Chart.js
+shared/      types.ts — the single source of truth for all data shapes
+```
+
+The frontend imports shared types via the `@shared` alias (configured in `vite.config.ts` → `../shared`). The backend includes `../shared/**/*` in its `tsconfig.json` includes.
+
+### Backend structure (`backend/src/`)
+
+- `index.ts` — starts the HTTP server on port 3001
+- `app.ts` — creates the Express app, mounts all routers under `/api/athletes`
+- `db/schema.ts` — initializes the SQLite database with `initDb()`, accepts an optional path (defaults to `backend/bioframe.db`; tests pass `':memory:'`)
+- `routes/<domain>.ts` — one router per measurement domain; validates input with Zod, delegates derived value computation to `calculations/`, then writes to SQLite with prepared statements
+- `calculations/<domain>.ts` — pure functions that compute derived values (e.g., `calcSomatotype` → endo/meso/ecto; VO2max from Cooper/Beep tests; relative 1RM from body weight)
+
+### Route pattern
+
+All measurement domains follow the same REST shape mounted under `/api/athletes/:athleteId/<domain>`:
+- `GET /:athleteId/<domain>` — list all (ordered by date DESC)
+- `POST /:athleteId/<domain>` — validate with Zod, compute derived values, insert, return full row
+- `PUT /:athleteId/<domain>/:id` — validate, recompute, update
+- `DELETE /:athleteId/<domain>/:id` — delete, 204 on success
+
+**Derived values are always recomputed by the backend on write** — never passed in by the client. The `NewX` types in `shared/types.ts` (e.g., `NewSomatotypeMeasurement`) explicitly omit those fields.
+
+### Frontend structure (`frontend/src/`)
+
+- `App.tsx` — React Router routes; athlete profile at `/athletes/:id` with nested section routes
+- `api/client.ts` — typed `api` object with methods for every domain, wrapping `fetch` to `http://localhost:3001`
+- `pages/sections/<Domain>Page.tsx` — one page per measurement domain: form (create/edit), history list, chart
+- `components/` — shared UI: `SectionTabs`, `SubTabs`, `TrendChart`, `MeasurementHistory`, `AthleteCard`
+- `lib/` — SVG-based visual components: `BodySilhouette`, `SomatochartSports`
+
+### Adding a new measurement domain
+
+1. Add types to `shared/types.ts` (full interface + `NewX` omitting computed fields)
+2. Add table to `db/schema.ts` SQL block
+3. Add `calculations/<domain>.ts` for any derived values
+4. Add `routes/<domain>.ts` following the existing pattern
+5. Register the router in `app.ts`
+6. Add API methods to `api/client.ts`
+7. Add `<Domain>Page.tsx` in `frontend/src/pages/sections/`
+8. Add the route in `App.tsx`
+
+### Testing
+
+Tests live in `backend/tests/`. They use `supertest` against `createApp(initDb(':memory:'))` to get full integration coverage against a fresh in-memory DB per test suite. No mocking of the database layer.

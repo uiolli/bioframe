@@ -1,4 +1,19 @@
 node_modules/
 dist/
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
 .env
+.env.*
+!.env.example
+
+# Scratch/output di superpowers (brainstorming, server temporanei)
+.superpowers/
+
+# Configurazione locale Claude Code
+.claude/settings.local.json
+
+# File di sistema
+.DS_Store
+Thumbs.db
