@@ -21,7 +21,7 @@ import strongfirstPmRouter from './routes/strongfirst-pm'
 export function createApp(db: Database.Database) {
   const app = express()
 
-  app.use(cors({ origin: 'http://localhost:5173' }))
+  app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173' }))
   app.use(express.json())
 
   app.use('/api/athletes', athletesRouter(db))
