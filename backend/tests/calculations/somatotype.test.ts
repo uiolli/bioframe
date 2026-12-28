@@ -48,3 +48,17 @@ describe('classifySomatotype', () => {
     expect(classifySomatotype(3, 3.5, 3.2)).toBe('BILANCIATO')
   })
 })
+
+// Heath-Carter: rapporto ponderale = statura (cm) / radice cubica del peso (kg)
+describe('ectomorfia', () => {
+  const ecto = (height_cm: number, weight_kg: number) => calcSomatotype({
+    height_cm, weight_kg, triceps_mm: 8, subscapular_mm: 8, suprailiac_mm: 8, calf_mm: 8,
+    humerus_cm: 6.5, femur_cm: 9, arm_circ_cm: 30, calf_circ_cm: 35,
+  }).ecto
+
+  it('persona snella: 164 cm, 54 kg, rapporto 43,39', () => expect(ecto(164, 54)).toBe(3.2))
+  it('fascia intermedia: 180 cm, 91,125 kg, rapporto 40', () => expect(ecto(180, 91.125)).toBe(0.9))
+  it('persona robusta: 180 cm, 125 kg, rapporto 36', () => expect(ecto(180, 125)).toBe(0.1))
+  it('a parità di statura chi pesa meno è più ectomorfo', () => expect(ecto(180, 60)).toBeGreaterThan(ecto(180, 75)))
+  it('non scende mai sotto 0,1', () => expect(ecto(153.2, 64)).toBeGreaterThanOrEqual(0.1))
+})

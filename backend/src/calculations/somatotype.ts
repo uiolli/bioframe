@@ -17,9 +17,10 @@ export function calcSomatotype(d: SomatoInput) {
     - 0.131 * d.height_cm + 4.50
   )
 
-  const ipp = d.weight_kg / (d.height_cm / 100) ** 3
-  const ecto = ipp >= 40.75 ? r1(0.732 * ipp - 28.58)
-    : ipp > 38.25 ? r1(0.463 * ipp - 17.63)
+  // Rapporto ponderale di Heath-Carter: statura (cm) / radice cubica del peso (kg)
+  const hwr = d.height_cm / Math.cbrt(d.weight_kg)
+  const ecto = hwr >= 40.75 ? r1(0.732 * hwr - 28.58)
+    : hwr > 38.25 ? r1(0.463 * hwr - 17.63)
     : 0.1
 
   return { endo, meso, ecto, category: classifySomatotype(endo, meso, ecto) }
