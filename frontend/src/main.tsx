@@ -21,7 +21,7 @@ function AppShell() {
       }}>
         BioFrame — Strumento di profilazione atletica
         <span style={{ margin: '0 8px', opacity: 0.4 }}>·</span>
-        sviluppato da <span style={{ color: 'var(--text-secondary)' }}>Umberto Iolli</span>
+        sviluppato da <span style={{ color: 'var(--text-secondary)' }}>DevTub</span>
       </footer>
     </div>
   )
