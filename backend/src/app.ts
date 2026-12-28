@@ -23,6 +23,13 @@ export function createApp(db: Database.Database) {
 
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173' }))
   app.use(express.json())
+  // I moduli di modifica rimandano la riga letta dal database: un campo null equivale a un campo assente.
+  app.use((req, _res, next) => {
+    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+      req.body = Object.fromEntries(Object.entries(req.body).filter(([, v]) => v !== null))
+    }
+    next()
+  })
 
   app.use('/api/athletes', athletesRouter(db))
   app.use('/api/athletes', somatotypeRouter(db))
