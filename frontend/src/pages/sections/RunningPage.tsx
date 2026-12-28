@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
+import { Line } from 'react-chartjs-2'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
@@ -30,45 +31,52 @@ function formatHMS(secs?: number | null): string {
 // ─── zone calculation ────────────────────────────────────────────────────────
 
 type Zone = { name: string; min: number; max: number; color: string }
-type ZoneResult = { zones: Zone[]; method: string }
+type ZoneMethod = 'pct_fcmax' | 'karvonen' | 'friel'
 
-function calcZones(fcMax?: number, fcRest?: number, lthr?: number): ZoneResult | null {
-  if (lthr) {
-    return {
-      method: 'Friel LTHR',
-      zones: [
-        { name: 'Z1 – Recupero Attivo',   min: 0,                        max: Math.round(lthr * 0.84), color: '#4a8fdd' },
-        { name: 'Z2 – Base Aerobica',      min: Math.round(lthr * 0.85), max: Math.round(lthr * 0.89), color: '#50c860' },
-        { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(lthr * 0.90), max: Math.round(lthr * 0.94), color: '#f0b040' },
-        { name: 'Z4 – Soglia Lattato',     min: Math.round(lthr * 0.95), max: Math.round(lthr * 0.99), color: '#e07020' },
-        { name: 'Z5 – VO2max',             min: Math.round(lthr * 1.00), max: fcMax ?? Math.round(lthr * 1.06), color: '#e05252' },
-      ],
-    }
+const ZONE_METHODS: { id: ZoneMethod; label: string; short: string; needs: string }[] = [
+  { id: 'pct_fcmax',  label: '% FC max',         short: '% FCmax',   needs: 'FC max' },
+  { id: 'karvonen',   label: 'Karvonen (% FCR)',  short: 'Karvonen',  needs: 'FC max + FC riposo' },
+  { id: 'friel',      label: 'Friel LTHR',        short: 'Friel',     needs: 'Soglia anaerobica' },
+]
+
+function methodAvailable(id: ZoneMethod, fcMax?: number, fcRest?: number, lthr?: number): boolean {
+  if (id === 'pct_fcmax') return !!fcMax
+  if (id === 'karvonen')  return !!fcMax && !!fcRest
+  if (id === 'friel')     return !!lthr
+  return false
+}
+
+function calcZonesByMethod(method: ZoneMethod, fcMax?: number, fcRest?: number, lthr?: number): Zone[] | null {
+  if (method === 'pct_fcmax') {
+    if (!fcMax) return null
+    return [
+      { name: 'Z1 – Recupero Attivo',   min: Math.round(fcMax * 0.50), max: Math.round(fcMax * 0.60), color: '#4a8fdd' },
+      { name: 'Z2 – Base Aerobica',      min: Math.round(fcMax * 0.60), max: Math.round(fcMax * 0.70), color: '#50c860' },
+      { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(fcMax * 0.70), max: Math.round(fcMax * 0.80), color: '#f0b040' },
+      { name: 'Z4 – Soglia Lattato',     min: Math.round(fcMax * 0.80), max: Math.round(fcMax * 0.90), color: '#e07020' },
+      { name: 'Z5 – VO2max',             min: Math.round(fcMax * 0.90), max: fcMax,                    color: '#e05252' },
+    ]
   }
-  if (fcMax && fcRest) {
+  if (method === 'karvonen') {
+    if (!fcMax || !fcRest) return null
     const hrr = fcMax - fcRest
-    return {
-      method: 'Karvonen (HRR)',
-      zones: [
-        { name: 'Z1 – Recupero Attivo',   min: Math.round(fcRest + 0.50 * hrr), max: Math.round(fcRest + 0.60 * hrr), color: '#4a8fdd' },
-        { name: 'Z2 – Base Aerobica',      min: Math.round(fcRest + 0.60 * hrr), max: Math.round(fcRest + 0.70 * hrr), color: '#50c860' },
-        { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(fcRest + 0.70 * hrr), max: Math.round(fcRest + 0.80 * hrr), color: '#f0b040' },
-        { name: 'Z4 – Soglia Lattato',     min: Math.round(fcRest + 0.80 * hrr), max: Math.round(fcRest + 0.90 * hrr), color: '#e07020' },
-        { name: 'Z5 – VO2max',             min: Math.round(fcRest + 0.90 * hrr), max: fcMax,                           color: '#e05252' },
-      ],
-    }
+    return [
+      { name: 'Z1 – Recupero Attivo',   min: Math.round(fcRest + 0.50 * hrr), max: Math.round(fcRest + 0.60 * hrr), color: '#4a8fdd' },
+      { name: 'Z2 – Base Aerobica',      min: Math.round(fcRest + 0.60 * hrr), max: Math.round(fcRest + 0.70 * hrr), color: '#50c860' },
+      { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(fcRest + 0.70 * hrr), max: Math.round(fcRest + 0.80 * hrr), color: '#f0b040' },
+      { name: 'Z4 – Soglia Lattato',     min: Math.round(fcRest + 0.80 * hrr), max: Math.round(fcRest + 0.90 * hrr), color: '#e07020' },
+      { name: 'Z5 – VO2max',             min: Math.round(fcRest + 0.90 * hrr), max: fcMax,                           color: '#e05252' },
+    ]
   }
-  if (fcMax) {
-    return {
-      method: '% FC max',
-      zones: [
-        { name: 'Z1 – Recupero Attivo',   min: Math.round(fcMax * 0.50), max: Math.round(fcMax * 0.60), color: '#4a8fdd' },
-        { name: 'Z2 – Base Aerobica',      min: Math.round(fcMax * 0.60), max: Math.round(fcMax * 0.70), color: '#50c860' },
-        { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(fcMax * 0.70), max: Math.round(fcMax * 0.80), color: '#f0b040' },
-        { name: 'Z4 – Soglia Lattato',     min: Math.round(fcMax * 0.80), max: Math.round(fcMax * 0.90), color: '#e07020' },
-        { name: 'Z5 – VO2max',             min: Math.round(fcMax * 0.90), max: fcMax,                    color: '#e05252' },
-      ],
-    }
+  if (method === 'friel') {
+    if (!lthr) return null
+    return [
+      { name: 'Z1 – Recupero Attivo',   min: 0,                        max: Math.round(lthr * 0.84), color: '#4a8fdd' },
+      { name: 'Z2 – Base Aerobica',      min: Math.round(lthr * 0.85), max: Math.round(lthr * 0.89), color: '#50c860' },
+      { name: 'Z3 – Aerobica Sviluppo',  min: Math.round(lthr * 0.90), max: Math.round(lthr * 0.94), color: '#f0b040' },
+      { name: 'Z4 – Soglia Lattato',     min: Math.round(lthr * 0.95), max: Math.round(lthr * 0.99), color: '#e07020' },
+      { name: 'Z5 – VO2max',             min: Math.round(lthr * 1.00), max: fcMax ?? Math.round(lthr * 1.06), color: '#e05252' },
+    ]
   }
   return null
 }
@@ -92,22 +100,56 @@ function calcVo2VDOT(distanceM: number, timeSecs?: number): number | null {
 
 // ─── subcomponents ───────────────────────────────────────────────────────────
 
-function ZonesPanel({ fcMax, fcRest, lthr }: { fcMax?: number; fcRest?: number; lthr?: number }) {
-  const result = calcZones(fcMax, fcRest, lthr)
-  if (!result) {
-    return (
-      <div style={{ padding: '8px 0', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-        Inserisci FC max o soglia anaerobica per calcolare le zone.
-      </div>
-    )
-  }
+function ZonesPanel({ method, onMethodChange, fcMax, fcRest, lthr }: {
+  method: ZoneMethod
+  onMethodChange: (m: ZoneMethod) => void
+  fcMax?: number; fcRest?: number; lthr?: number
+}) {
+  const zones = calcZonesByMethod(method, fcMax, fcRest, lthr)
   const ref = fcMax ?? (lthr ? Math.round(lthr * 1.06) : 200)
+  const hasAnyData = !!fcMax || !!lthr
+
   return (
     <div>
-      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: 12, letterSpacing: '0.08em' }}>
-        METODO: {result.method}
+      {/* Method selector */}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+        {ZONE_METHODS.map(m => {
+          const avail = methodAvailable(m.id, fcMax, fcRest, lthr)
+          const active = method === m.id
+          return (
+            <button
+              key={m.id}
+              onClick={() => avail && onMethodChange(m.id)}
+              title={avail ? m.label : `Richiede: ${m.needs}`}
+              style={{
+                padding: '5px 12px', border: 'none', borderRadius: 6,
+                fontSize: '0.75rem', fontWeight: 600, cursor: avail ? 'pointer' : 'not-allowed',
+                background: active && avail ? 'rgba(240,176,64,0.18)' : 'var(--bg-secondary)',
+                color: active && avail ? '#f0b040' : avail ? 'var(--text-secondary)' : 'var(--text-muted)',
+                outline: active && avail ? '1px solid rgba(240,176,64,0.5)' : '1px solid var(--border)',
+                opacity: avail ? 1 : 0.45,
+                transition: 'all 0.15s',
+              }}
+            >
+              {m.short}
+            </button>
+          )
+        })}
       </div>
-      {result.zones.map((z, i) => (
+
+      {!hasAnyData && (
+        <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+          Inserisci FC max o soglia anaerobica per calcolare le zone.
+        </div>
+      )}
+
+      {hasAnyData && !zones && (
+        <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+          Dati insufficienti per il metodo selezionato. Richiede: {ZONE_METHODS.find(m => m.id === method)?.needs}.
+        </div>
+      )}
+
+      {zones && zones.map((z, i) => (
         <div key={i} style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 4 }}>
             <span style={{ color: z.color, fontWeight: 600 }}>{z.name}</span>
@@ -117,9 +159,7 @@ function ZonesPanel({ fcMax, fcRest, lthr }: { fcMax?: number; fcRest?: number; 
             <div style={{
               marginLeft: `${(z.min / ref) * 100}%`,
               width: `${Math.max(((z.max - z.min) / ref) * 100, 2)}%`,
-              height: '100%',
-              background: z.color,
-              borderRadius: 3,
+              height: '100%', background: z.color, borderRadius: 3,
             }} />
           </div>
         </div>
@@ -157,6 +197,126 @@ function Vo2Panel({ fcMax, fcRest, dist5000s, dist10kms }: {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+// ─── distances chart ─────────────────────────────────────────────────────────
+
+const DIST_SERIES: { key: keyof RunningMeasurement; label: string; color: string }[] = [
+  { key: 'dist_5000m_s',    label: '5 km',     color: '#f06292' },
+  { key: 'dist_10km_s',     label: '10 km',    color: '#f0b040' },
+  { key: 'dist_half_s',     label: 'Mezza',    color: '#4a8fdd' },
+  { key: 'dist_marathon_s', label: 'Maratona', color: '#50c860' },
+]
+
+function DistancesChart({ measurements }: { measurements: RunningMeasurement[] }) {
+  const chrono = [...measurements].reverse()
+
+  const withData = DIST_SERIES.filter(s => chrono.some(m => m[s.key] != null))
+  const [active, setActive] = useState<Set<string>>(() => new Set(withData.map(s => s.key)))
+
+  const toggle = (key: string) => setActive(s => {
+    const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n
+  })
+
+  if (withData.length === 0) return null
+
+  const labels = chrono.map(m =>
+    new Date(m.date).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })
+  )
+
+  const datasets = DIST_SERIES
+    .filter(s => active.has(s.key) && chrono.some(m => m[s.key] != null))
+    .map(s => ({
+      label: s.label,
+      data: chrono.map(m => (m[s.key] as number | null | undefined) ?? null),
+      borderColor: s.color,
+      backgroundColor: s.color + '22',
+      pointBackgroundColor: s.color,
+      tension: 0.3,
+      pointRadius: 4,
+      spanGaps: false,
+    }))
+
+  const chartData = { labels, datasets }
+
+  const options = {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#9090a8', font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: (ctx: { dataset: { label: string }; raw: unknown }) => {
+            const val = ctx.raw
+            if (val == null || typeof val !== 'number') return ''
+            return `${ctx.dataset.label}: ${formatHMS(val)}`
+          },
+        },
+      },
+    },
+    scales: {
+      x: { ticks: { color: '#5a5a72', font: { size: 10 } }, grid: { color: '#2a2a35' } },
+      y: {
+        reverse: false,
+        ticks: {
+          color: '#5a5a72',
+          font: { size: 10 },
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          callback: (val: any) => formatHMS(Number(val)) || String(val),
+        },
+        grid: { color: '#2a2a35' },
+        title: { display: true, text: 'Tempo', color: '#5a5a72', font: { size: 10 } },
+      },
+    },
+  }
+
+  return (
+    <div style={{
+      background: 'var(--bg-card)', border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-lg)', padding: 16, marginTop: 20,
+    }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        marginBottom: 14, flexWrap: 'wrap',
+      }}>
+        <span style={{
+          fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase',
+          letterSpacing: '0.1em', color: 'var(--text-muted)', flexShrink: 0,
+        }}>
+          Tempi gare
+        </span>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {withData.map(s => {
+            const on = active.has(s.key)
+            return (
+              <button
+                key={String(s.key)}
+                onClick={() => toggle(String(s.key))}
+                style={{
+                  padding: '4px 12px', border: 'none', borderRadius: 20,
+                  fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer',
+                  background: on ? s.color + '28' : 'var(--bg-secondary)',
+                  color: on ? s.color : 'var(--text-muted)',
+                  outline: `1px solid ${on ? s.color + '55' : 'var(--border)'}`,
+                  transition: 'all 0.15s',
+                }}
+              >
+                {s.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {datasets.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+          Seleziona almeno una distanza.
+        </div>
+      ) : (
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        <Line data={chartData} options={options as any} />
+      )}
     </div>
   )
 }
@@ -202,6 +362,7 @@ export default function RunningPage() {
   const [form, setForm] = useState<RunningForm>(EMPTY_FORM)
   const [editId, setEditId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const [zoneMethod, setZoneMethod] = useState<ZoneMethod>('pct_fcmax')
 
   useEffect(() => { api.running.list(athleteId).then(setMeasurements) }, [athleteId])
 
@@ -317,7 +478,13 @@ export default function RunningPage() {
 
           <div className="form-section">
             <div className="form-section-title">Zone di allenamento</div>
-            <ZonesPanel fcMax={form.fc_max} fcRest={form.fc_rest} lthr={form.threshold_anaerobic} />
+            <ZonesPanel
+              method={zoneMethod}
+              onMethodChange={setZoneMethod}
+              fcMax={form.fc_max}
+              fcRest={form.fc_rest}
+              lthr={form.threshold_anaerobic}
+            />
           </div>
 
           <Vo2Panel fcMax={form.fc_max} fcRest={form.fc_rest} dist5000s={dist5000s} dist10kms={dist10kms} />
@@ -345,14 +512,17 @@ export default function RunningPage() {
       )}
 
       {view === 'charts' && (
-        <TrendChart
-          dates={dates}
-          series={[
-            { label: 'FC max',            data: [...measurements].reverse().map(m => m.fc_max ?? 0).filter(Boolean),              color: '#e05252' },
-            { label: 'Soglia aerobica',   data: [...measurements].reverse().map(m => m.threshold_aerobic ?? 0).filter(Boolean),  color: '#50c860' },
-            { label: 'Soglia anaerobica', data: [...measurements].reverse().map(m => m.threshold_anaerobic ?? 0).filter(Boolean),color: '#f0b040' },
-          ]}
-        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <TrendChart
+            dates={dates}
+            series={[
+              { label: 'FC max',            data: [...measurements].reverse().map(m => m.fc_max ?? 0).filter(Boolean),              color: '#e05252' },
+              { label: 'Soglia aerobica',   data: [...measurements].reverse().map(m => m.threshold_aerobic ?? 0).filter(Boolean),  color: '#50c860' },
+              { label: 'Soglia anaerobica', data: [...measurements].reverse().map(m => m.threshold_anaerobic ?? 0).filter(Boolean),color: '#f0b040' },
+            ]}
+          />
+          <DistancesChart measurements={measurements} />
+        </div>
       )}
     </div>
   )
