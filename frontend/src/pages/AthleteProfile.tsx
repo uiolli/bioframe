@@ -46,6 +46,7 @@ export default function AthleteProfile() {
       <div className="topbar">
         <button className="icon-btn" onClick={() => navigate('/')}><ArrowLeft size={18} /></button>
         <span className="topbar-logo">BIOFRAME</span>
+        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
       </div>
 
       <div style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', padding: '14px 20px' }}>

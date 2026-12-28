@@ -55,7 +55,7 @@ export default function EndurancePage() {
     setMeasurements(ms => ms.filter(m => m.id !== measId))
   }
 
-  const testLabels: Record<string, string> = { cooper: 'Cooper (distanza 12min in m)', beep: 'Beep test (livello raggiunto)', manual: 'Inserimento diretto (ml/kg/min)' }
+  const testLabels: Record<string, string> = { cooper: 'Distanza 12 min (m)', beep: 'Livello Beep test', manual: 'VO₂max (ml/kg/min)' }
 
   return (
     <div>
@@ -66,7 +66,7 @@ export default function EndurancePage() {
             <div className="form-section-title">Test aerobico</div>
             <div className="form-grid">
               <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
-              <div className="field-group">
+              <div className="field-group" style={{ gridColumn: 'span 2' }}>
                 <label>Tipo di test</label>
                 <select value={form.test_type} onChange={setF('test_type')}>
                   <option value="cooper">Cooper (12 min)</option>

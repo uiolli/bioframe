@@ -24,8 +24,8 @@ export default function Dashboard() {
     <div>
       <div className="topbar">
         <span className="topbar-logo">BIOFRAME</span>
+        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>v1.0</span>
       </div>
 
       <div className="container" style={{ paddingTop: 28, paddingBottom: 40 }}>

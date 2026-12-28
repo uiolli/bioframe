@@ -40,6 +40,13 @@ input:focus, textarea:focus, select:focus {
 }
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 input[type=number] { -moz-appearance: textfield; }
+input[type=date] { color-scheme: dark; }
+input[type=date]::-webkit-calendar-picker-indicator {
+  color: var(--text-secondary);
+  opacity: 1;
+  cursor: pointer;
+  filter: invert(0.6) sepia(1) saturate(0.3) hue-rotate(200deg) brightness(1.2);
+}
 button { cursor: pointer; font-family: inherit; }
 a { color: inherit; text-decoration: none; }
 

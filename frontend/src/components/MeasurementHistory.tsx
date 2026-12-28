@@ -45,27 +45,41 @@ export default function MeasurementHistory<T extends { id: number; date: string 
       {sorted.map(m => (
         <div key={m.id} style={{
           background: 'var(--bg-card)', border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-md)', padding: '12px 14px',
+          borderRadius: 'var(--radius-md)', padding: '10px 14px',
           display: 'flex', alignItems: 'center', gap: 12,
         }}>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', minWidth: 90 }}>
+          {/* Date — fixed width */}
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', flexShrink: 0, width: 90 }}>
             {new Date(m.date).toLocaleDateString('it-IT')}
           </span>
-          <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
-            {columns.map(col => {
-              const val = m[col.key]
-              if (val == null) return null
-              return (
-                <span key={String(col.key)} style={{ fontSize: '0.82rem' }}>
-                  <span style={{ color: 'var(--text-muted)', marginRight: 4 }}>{col.label}</span>
-                  <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                    {col.format ? col.format(val) : String(val)}
+
+          {/* Data columns — auto-sized columns, nowrap, horizontal scroll if overflow */}
+          <div style={{ flex: 1, overflowX: 'auto', minWidth: 0 }}>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${columns.length}, auto)`,
+              gap: '0 16px',
+              whiteSpace: 'nowrap',
+            }}>
+              {columns.map(col => {
+                const val = m[col.key]
+                const isEmpty = val == null
+                return (
+                  <span key={String(col.key)} style={{ fontSize: '0.82rem' }}>
+                    <span style={{ color: 'var(--text-muted)', marginRight: 4, fontSize: '0.7rem' }}>
+                      {col.label}
+                    </span>
+                    <span style={{ color: isEmpty ? 'var(--text-muted)' : 'var(--text-primary)', fontWeight: isEmpty ? 400 : 500 }}>
+                      {isEmpty ? '—' : (col.format ? col.format(val) : String(val))}
+                    </span>
                   </span>
-                </span>
-              )
-            })}
+                )
+              })}
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+
+          {/* Actions */}
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
             {confirmDelete === m.id ? (
               <>
                 <button className="btn btn-danger" style={{ padding: '4px 10px', fontSize: '0.75rem' }}

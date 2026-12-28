@@ -35,6 +35,7 @@ export default function AthleteNew() {
       <div className="topbar">
         <button className="icon-btn" onClick={() => navigate('/')}><ArrowLeft size={18} /></button>
         <span className="topbar-logo">BIOFRAME</span>
+        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
       </div>
       <div className="container" style={{ paddingTop: 28, maxWidth: 560 }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 24 }}>Nuovo atleta</h2>
