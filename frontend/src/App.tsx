@@ -1,9 +1,13 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
 import AthleteNew from './pages/AthleteNew'
 import AthleteProfile from './pages/AthleteProfile'
+import SummaryPage from './pages/SummaryPage'
+import AreaTiles from './components/AreaTiles'
+import { OLD_PATHS } from './lib/nav'
 import SomatotypePage from './pages/sections/SomatotypePage'
-import BodyCompositionPage from './pages/sections/BodyCompositionPage'
+import CompositionPage, { BonesPage } from './pages/sections/CompositionPage'
+import ShapePage from './pages/sections/ShapePage'
 import StrengthPage from './pages/sections/StrengthPage'
 import EndurancePage from './pages/sections/EndurancePage'
 import FlexibilityPage from './pages/sections/FlexibilityPage'
@@ -15,6 +19,11 @@ import StrongFirstPage from './pages/sections/StrongFirstPage'
 import SettingsPage from './pages/SettingsPage'
 import ReportPage from './pages/ReportPage'
 
+function Moved({ to }: { to: string }) {
+  const { id } = useParams()
+  return <Navigate to={`/athletes/${id}/${to}`} replace />
+}
+
 export default function App() {
   return (
     <Routes>
@@ -22,19 +31,30 @@ export default function App() {
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/athletes/new" element={<AthleteNew />} />
       <Route path="/athletes/:id" element={<AthleteProfile />}>
-        <Route index element={<Navigate to="somatotype" replace />} />
-        <Route path="somatotype" element={<SomatotypePage />} />
-        <Route path="body-composition" element={<BodyCompositionPage />} />
-        <Route path="strength" element={<StrengthPage />} />
-        <Route path="endurance" element={<EndurancePage />} />
-        <Route path="flexibility" element={<FlexibilityPage />} />
-        <Route path="speed" element={<SpeedPage />} />
-        <Route path="anthropometry" element={<AnthropometryPage />} />
+        <Route index element={<SummaryPage />} />
+        <Route path="body">
+          <Route index element={<Navigate to="composition" replace />} />
+          <Route path="composition" element={<CompositionPage />} />
+          <Route path="bones" element={<BonesPage />} />
+          <Route path="somatotype" element={<SomatotypePage />} />
+          <Route path="circumferences" element={<AnthropometryPage />} />
+          <Route path="shape" element={<ShapePage />} />
+        </Route>
+        <Route path="performance">
+          <Route index element={<Navigate to="all" replace />} />
+          <Route path="all" element={<AreaTiles area="performance" whenEmpty="Nessun test, per ora. Scegli una sezione qui sopra per inserirne uno." />} />
+          <Route path="strength" element={<StrengthPage />} />
+          <Route path="speed" element={<SpeedPage />} />
+          <Route path="endurance" element={<EndurancePage />} />
+          <Route path="running" element={<RunningPage />} />
+          <Route path="flexibility" element={<FlexibilityPage />} />
+          <Route path="strongfirst" element={<StrongFirstPage />} />
+        </Route>
         <Route path="wellness" element={<WellnessPage />} />
-        <Route path="running" element={<RunningPage />} />
-        <Route path="strongfirst" element={<StrongFirstPage />} />
+        {Object.keys(OLD_PATHS).map(old => <Route key={old} path={old} element={<Moved to={OLD_PATHS[old]} />} />)}
         <Route path="report" element={<ReportPage />} />
       </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

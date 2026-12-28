@@ -114,7 +114,7 @@ export default function BonePanel({ athleteId, somatotypes }: { athleteId: numbe
               <div className="field-group"><label htmlFor="dexa-notes">Note</label>
                 <input id="dexa-notes" type="text" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
             </div>
-            {error && <div role="alert" style={{ color: 'var(--accent-endo)', fontSize: '0.85rem', marginTop: 12 }}>{error}</div>}
+            {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: 12 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-primary" onClick={save} disabled={saving}><Save size={14} /> {saving ? 'Salvataggio...' : 'Salva referto'}</button>
               <button className="btn btn-ghost" onClick={() => setForm(null)}>Annulla</button>

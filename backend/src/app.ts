@@ -6,6 +6,7 @@ import { requireLogin, requireRole } from './auth/sessions'
 import { accountRouter, publicAuthRouter } from './routes/auth'
 import centerRouter from './routes/center'
 import athletesRouter from './routes/athletes'
+import sessionRouter from './routes/session'
 import somatotypeRouter from './routes/somatotype'
 import bodyCompositionRouter from './routes/body-composition'
 import dexaRouter from './routes/dexa'
@@ -49,6 +50,7 @@ export function createApp(db: Database.Database, frontendDir?: string) {
   app.delete('/api/athletes/:id', requireRole('admin'))
 
   app.use('/api/athletes', athletesRouter(db))
+  app.use('/api/athletes', sessionRouter(db))
   app.use('/api/athletes', somatotypeRouter(db))
   app.use('/api/athletes', bodyCompositionRouter(db))
   app.use('/api/athletes', dexaRouter(db))

@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import SessionProvider from './session/SessionContext'
 import './index.css'
+import { Chart } from 'chart.js'
+
+Chart.defaults.animation = false // i valori si leggono subito, senza attendere il disegno
 
 function AppShell() {
   return (

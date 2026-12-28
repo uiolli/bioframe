@@ -15,9 +15,9 @@ const SECTION_DEFS: { key: string; label: string }[] = [
   { key: 'endurance',       label: 'Resistenza aerobica' },
   { key: 'flexibility',     label: 'Flessibilità' },
   { key: 'speed',           label: 'Velocità e potenza' },
-  { key: 'running',         label: 'Running' },
-  { key: 'anthropometry',   label: 'Antropometria' },
-  { key: 'wellness',        label: 'Wellness' },
+  { key: 'running',         label: 'Corsa' },
+  { key: 'anthropometry',   label: 'Circonferenze e diametri' },
+  { key: 'wellness',        label: 'Benessere' },
   { key: 'strongfirst',     label: 'StrongFirst' },
 ]
 
@@ -149,7 +149,7 @@ export default function ReportPage() {
                       checked={isSel}
                       disabled={!isAvail}
                       onChange={() => toggleSection(s.key)}
-                      style={{ width: 14, height: 14, accentColor: 'var(--accent-meso)' }}
+                      style={{ width: 14, height: 14, accentColor: 'var(--command)' }}
                     />
                     <span style={{ fontSize: '0.85rem', color: isAvail ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                       {s.label}

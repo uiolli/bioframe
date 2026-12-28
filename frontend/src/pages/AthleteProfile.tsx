@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Outlet } from 'react-router-dom'
-import { Pencil, Save, Trash2, X } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
+import { Link, useParams, useNavigate, Outlet } from 'react-router-dom'
+import { FileText, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { api } from '../api/client'
 import TopBar from '../components/TopBar'
 import { useSession } from '../session/SessionContext'
-import SectionTabs from '../components/SectionTabs'
+import AthleteNav from '../components/AthleteNav'
+import NewSessionDialog from '../components/NewSessionDialog'
 import type { Athlete } from '@shared/types'
 
 function ageFromBirth(birth_date?: string) {
@@ -20,6 +21,8 @@ export default function AthleteProfile() {
   const { user } = useSession()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [measuring, setMeasuring] = useState(false)
+  const [saved, setSaved] = useState(0) // sessioni salvate: al cambio la pagina si rilegge
   const [form, setForm] = useState({ name: '', birth_date: '', sex: '' as 'M' | 'F' | '', sport: '', notes: '' })
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export default function AthleteProfile() {
     <div>
       <TopBar back="/" />
 
-      <div style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', padding: '14px 20px' }}>
+      <header className="athlete-head"><div className="container">
         {editing ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
             <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={{ width: 200 }} placeholder="Nome" />
@@ -78,29 +81,27 @@ export default function AthleteProfile() {
             )}
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{
-              width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-              background: 'var(--border)', display: 'flex', alignItems: 'center',
-              justifyContent: 'center', fontWeight: 700, fontSize: '1rem',
-            }}>
-              {athlete.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
+          <div className="athlete-row">
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h1>{athlete.name}</h1>
+                <button className="icon-btn" aria-label="Modifica atleta" title="Modifica atleta" onClick={() => setEditing(true)}><Pencil size={15} /></button>
+              </div>
+              {meta && <div className="hint">{meta}</div>}
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '1rem' }}>{athlete.name}</div>
-              {meta && <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>{meta}</div>}
-            </div>
-            <span style={{ flex: 1 }} />
-            <button className="icon-btn" aria-label="Modifica atleta" onClick={() => setEditing(true)}><Pencil size={15} /></button>
+            <Link className="btn btn-ghost" to="report"><FileText size={15} /> Report PDF</Link>
+            <button className="btn btn-primary" onClick={() => setMeasuring(true)}><Plus size={16} /> Nuova misurazione</button>
           </div>
         )}
-      </div>
-
-      <SectionTabs />
+        <AthleteNav athleteId={athlete.id} />
+      </div></header>
 
       <div className="container" style={{ paddingTop: 24, paddingBottom: 40 }}>
-        <Outlet context={athlete} />
+        {saved > 0 && <div role="status" className="saved-note" key={`note-${saved}`}>Sessione salvata.</div>}
+        <Fragment key={saved}><Outlet context={athlete} /></Fragment>
       </div>
+      <NewSessionDialog athleteId={athlete.id} open={measuring} onClose={() => setMeasuring(false)}
+        onSaved={() => { setMeasuring(false); setSaved(n => n + 1); navigate(`/athletes/${athlete.id}`) }} />
     </div>
   )
 }

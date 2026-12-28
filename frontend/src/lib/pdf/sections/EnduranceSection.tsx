@@ -1,15 +1,15 @@
 import { View, Text, Svg, Rect, Circle } from '@react-pdf/renderer'
-import { S } from '../pdfStyles'
+import { PRINT_LEVELS, S } from '../pdfStyles'
 import type { EnduranceMeasurement } from '@shared/types'
 
 // VO2max classification zones (general)
 const VO2_ZONES = [
-  { label: 'Molto scarso', max: 25, color: '#a01010' },
-  { label: 'Scarso',       max: 33, color: '#e05252' },
-  { label: 'Nella media',  max: 42, color: '#f0b040' },
-  { label: 'Buona',        max: 52, color: '#2a8a2a' },
-  { label: 'Eccellente',   max: 62, color: '#4a8fdd' },
-  { label: 'Elite',        max: 80, color: '#1a1a2e' },
+  { label: 'Molto scarso', max: 25, color: PRINT_LEVELS[0] },
+  { label: 'Scarso',       max: 33, color: PRINT_LEVELS[1] },
+  { label: 'Nella media',  max: 42, color: PRINT_LEVELS[2] },
+  { label: 'Buona',        max: 52, color: PRINT_LEVELS[3] },
+  { label: 'Eccellente',   max: 62, color: PRINT_LEVELS[4] },
+  { label: 'Elite',        max: 80, color: PRINT_LEVELS[5] },
 ]
 
 const GAUGE_W = 280
@@ -33,7 +33,7 @@ export default function EnduranceSection({ measurement: m }: Props) {
       <Text style={S.chartTitle}>VO2max — Classificazione capacita aerobica (ml/kg/min)</Text>
       <Svg width={GAUGE_W} height={36} viewBox={`0 0 ${GAUGE_W} 36`}>
         {VO2_ZONES.map((z, i) => (
-          <Rect key={i} x={i * zoneW} y={4} width={zoneW} height={18} fill={z.color} fillOpacity={0.75} />
+          <Rect key={i} x={i * zoneW} y={4} width={zoneW} height={18} fill={z.color} />
         ))}
         <Circle cx={mx} cy={13} r={6} fill="#1a1a2e" />
         <Circle cx={mx} cy={13} r={3} fill="#ffffff" />
@@ -41,7 +41,7 @@ export default function EnduranceSection({ measurement: m }: Props) {
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
         {VO2_ZONES.map((z, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-            <View style={{ width: 8, height: 8, backgroundColor: z.color, borderRadius: 2, opacity: 0.75 }} />
+            <View style={{ width: 8, height: 8, backgroundColor: z.color, borderRadius: 2 }} />
             <Text style={{ fontFamily: 'Helvetica', fontSize: 6.5, color: '#666666' }}>{z.label}</Text>
           </View>
         ))}

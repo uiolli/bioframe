@@ -4,8 +4,7 @@ import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
-import { trendData } from '../../lib/trendData'
+import TrendGrid from '../../components/TrendGrid'
 import type { EnduranceMeasurement, NewEnduranceMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -98,10 +97,11 @@ export default function EndurancePage() {
       )}
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
-        <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'VO₂max', data: [...measurements].reverse().map(m => m.vo2max), color: '#4CAF50' },
-          { label: 'FC riposo', data: trendData(measurements, m => m.resting_hr), color: '#e05252' },
-        ]} yLabel="ml/kg/min / bpm" />
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'VO₂max', value: m => m.vo2max, unit: 'ml/kg/min' },
+          { label: 'Frequenza a riposo', value: m => m.resting_hr, unit: 'bpm' },
+          { label: 'Soglia anaerobica', value: m => m.anaerobic_threshold_hr, unit: 'bpm' },
+        ]} />
       )}
     </div>
   )

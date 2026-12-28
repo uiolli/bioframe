@@ -5,15 +5,14 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import TrendGrid from '../../components/TrendGrid'
+import { COLORS } from '../../lib/palette'
 import RadarChart from '../../lib/RadarChart'
 import SkinfoldRadar from '../../lib/SkinfoldRadar'
-import Somatochart from '../../lib/Somatochart'
-import SilhouettePanel from '../../components/SilhouettePanel'
 import SomatochartSports from '../../lib/SomatochartSports'
-import type { AnthropometryMeasurement, SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
+import type { SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
-type Sex = 'M' | 'F' | null
 
 const EMPTY_FORM: NewSomatotypeMeasurement = {
   date: new Date().toISOString().split('T')[0],
@@ -37,8 +36,6 @@ export default function SomatotypePage() {
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
   const [measurements, setMeasurements] = useState<SomatotypeMeasurement[]>([])
-  const [anthropometry, setAnthropometry] = useState<AnthropometryMeasurement[]>([])
-  const [sex, setSex] = useState<Sex>(null)
   const [form, setForm] = useState<NewSomatotypeMeasurement>(EMPTY_FORM)
   const [editId, setEditId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
@@ -46,8 +43,6 @@ export default function SomatotypePage() {
 
   useEffect(() => {
     api.somatotype.list(athleteId).then(setMeasurements)
-    api.anthropometry.list(athleteId).then(setAnthropometry)
-    api.athletes.get(athleteId).then(a => setSex((a.sex as Sex) ?? null))
   }, [athleteId])
 
   const setF = (k: keyof NewSomatotypeMeasurement) =>
@@ -101,7 +96,7 @@ export default function SomatotypePage() {
 
       {view === 'insert' && (
         <div>
-          {editId && <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>Modifica misurazione del {new Date(form.date).toLocaleDateString('it-IT')}</div>}
+          {editId && <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>Modifica misurazione del {new Date(form.date).toLocaleDateString('it-IT')}</div>}
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
@@ -139,7 +134,7 @@ export default function SomatotypePage() {
               {field('Polpaccio max', 'calf_circ_cm', 'cm')}
             </div>
           </div>
-          {error && <div style={{ color: 'var(--accent-endo)', fontSize: '0.82rem', marginTop: 12 }}>{error}</div>}
+          {error && <div style={{ color: 'var(--danger)', fontSize: '0.82rem', marginTop: 12 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               <Calculator size={14} /> {saving ? 'Calcolo...' : editId ? 'Aggiorna' : 'Calcola & Salva'}
@@ -148,16 +143,16 @@ export default function SomatotypePage() {
           </div>
 
           {latest && (
-            <div style={{ marginTop: 28, display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-              {[['Endomorfia', latest.endo, 'var(--accent-endo)'], ['Mesomorfia', latest.meso, 'var(--accent-meso)'], ['Ectomorfia', latest.ecto, 'var(--accent-ecto)']].map(([label, val, color]) => (
+            <div style={{ marginTop: 28, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 12 }}>
+              {[['Endomorfia', latest.endo, COLORS.fat], ['Mesomorfia', latest.meso, COLORS.muscle], ['Ectomorfia', latest.ecto, COLORS.bone]].map(([label, val, color]) => (
                 <div key={String(label)} className="card" style={{ textAlign: 'center' }}>
-                  <div className="label" style={{ color: String(color) }}>{String(label)}</div>
-                  <div style={{ fontSize: '2.4rem', fontWeight: 800, color: String(color), lineHeight: 1.1, marginTop: 4 }}>{String(val)}</div>
+                  <div className="hint"><span aria-hidden style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: String(color), marginRight: 6 }} />{String(label)}</div>
+                  <div style={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.1, marginTop: 4 }}>{String(val)}</div>
                 </div>
               ))}
               <div className="card" style={{ gridColumn: '1/-1', textAlign: 'center' }}>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginRight: 8 }}>Categoria:</span>
-                <span style={{ fontWeight: 700, color: 'var(--accent-meso)' }}>{latest.category}</span>
+                <span style={{ fontWeight: 700 }}>{latest.category}</span>
               </div>
             </div>
           )}
@@ -176,26 +171,27 @@ export default function SomatotypePage() {
       {view === 'charts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
-          {/* 1 — Andamento temporale Endo / Meso / Ecto */}
           <TrendChart
             dates={dates}
             series={[
-              { label: 'Endomorfia', data: [...measurements].reverse().map(m => m.endo), color: '#e05252' },
-              { label: 'Mesomorfia', data: [...measurements].reverse().map(m => m.meso), color: '#f0b040' },
-              { label: 'Ectomorfia', data: [...measurements].reverse().map(m => m.ecto), color: '#4a8fdd' },
+              { label: 'Endomorfia', data: [...measurements].reverse().map(m => m.endo), color: COLORS.fat },
+              { label: 'Mesomorfia', data: [...measurements].reverse().map(m => m.meso), color: COLORS.muscle },
+              { label: 'Ectomorfia', data: [...measurements].reverse().map(m => m.ecto), color: COLORS.bone },
             ]}
           />
 
           {latest && (
             <>
-              {/* 2 — Due radar chart sulla stessa riga */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                <div className="card">
-                  <div className="label" style={{ marginBottom: 12 }}>Radar Somatotipo</div>
+              <div className="card">
+                <SomatochartSports endo={latest.endo} meso={latest.meso} ecto={latest.ecto} category={latest.category} />
+              </div>
+              <div className="chart-grid">
+                <div className="card" style={{ minWidth: 0 }}>
+                  <h2 className="card-title">Le tre componenti</h2>
                   <RadarChart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
                 </div>
-                <div className="card">
-                  <div className="label" style={{ marginBottom: 12 }}>Radar Pliche Cutanee (mm)</div>
+                <div className="card" style={{ minWidth: 0 }}>
+                  <h2 className="card-title">Pliche (mm)</h2>
                   <SkinfoldRadar
                     triceps_mm={latest.triceps_mm}
                     subscapular_mm={latest.subscapular_mm}
@@ -204,40 +200,10 @@ export default function SomatotypePage() {
                   />
                 </div>
               </div>
-
-              {/* 3 — Andamento temporale circonferenze braccio e polpaccio */}
-              {(() => {
-                const limb = [...measurements].reverse().filter(
-                  m => (m.arm_circ_cm ?? 0) > 0 || (m.calf_circ_cm ?? 0) > 0
-                )
-                if (limb.length < 2) return null
-                return (
-                  <TrendChart
-                    dates={limb.map(m => m.date)}
-                    series={[
-                      { label: 'Braccio (cm)',   data: limb.map(m => m.arm_circ_cm  ?? 0), color: '#f0b040' },
-                      { label: 'Polpaccio (cm)', data: limb.map(m => m.calf_circ_cm ?? 0), color: '#4a8fdd' },
-                    ]}
-                    yLabel="cm"
-                  />
-                )
-              })()}
-
-              {/* 4 — Silhouette dalle misure, con confronto e zoom */}
-              <SilhouettePanel somatotypes={measurements} anthropometry={anthropometry} sex={sex} />
-
-              {/* 5 — Somatochart */}
-              <div className="card">
-                <div className="label" style={{ marginBottom: 12 }}>Somatochart</div>
-                <div style={{ maxWidth: 440, margin: '0 auto' }}>
-                  <Somatochart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
-                </div>
-              </div>
-
-              {/* 6 — Sport consigliati */}
-              <div className="card">
-                <SomatochartSports endo={latest.endo} meso={latest.meso} ecto={latest.ecto} category={latest.category} />
-              </div>
+              <TrendGrid measurements={measurements} metrics={[
+                { label: 'Braccio contratto', value: m => m.arm_circ_cm, unit: 'cm' },
+                { label: 'Polpaccio', value: m => m.calf_circ_cm, unit: 'cm' },
+              ]} />
             </>
           )}
         </div>

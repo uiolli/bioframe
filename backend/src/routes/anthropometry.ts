@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
 
-const schema = z.object({
+export const anthropometrySchema = z.object({
   date: z.string(),
   shoulders_cm: z.number().positive().optional(),
   chest_cm: z.number().positive().optional(),
@@ -10,12 +10,28 @@ const schema = z.object({
   hips_cm: z.number().positive().optional(),
   arm_cm: z.number().positive().optional(),
   thigh_cm: z.number().positive().optional(),
+  calf_cm: z.number().positive().optional(),
   humerus_diam_cm: z.number().positive().optional(),
   femur_diam_cm: z.number().positive().optional(),
+  wrist_cm: z.number().positive().optional(),
   arm_length_cm: z.number().positive().optional(),
   leg_length_cm: z.number().positive().optional(),
   notes: z.string().optional(),
 })
+
+export function insertAnthropometry(db: Database.Database, athleteId: string, d: z.infer<typeof anthropometrySchema>) {
+  const result = db.prepare(`
+    INSERT INTO anthropometry_measurements
+      (athlete_id, date, shoulders_cm, chest_cm, waist_cm, hips_cm, arm_cm, thigh_cm, calf_cm,
+       humerus_diam_cm, femur_diam_cm, wrist_cm, arm_length_cm, leg_length_cm, notes)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  `).run(athleteId, d.date,
+    d.shoulders_cm ?? null, d.chest_cm ?? null,
+    d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null, d.calf_cm ?? null,
+    d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null, d.wrist_cm ?? null,
+    d.arm_length_cm ?? null, d.leg_length_cm ?? null, d.notes ?? null)
+  return db.prepare('SELECT * FROM anthropometry_measurements WHERE id = ?').get(result.lastInsertRowid)
+}
 
 export default function anthropometryRouter(db: Database.Database): Router {
   const router = Router()
@@ -27,35 +43,24 @@ export default function anthropometryRouter(db: Database.Database): Router {
   })
 
   router.post('/:athleteId/anthropometry', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = anthropometrySchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
-    const d = parse.data
-    const result = db.prepare(`
-      INSERT INTO anthropometry_measurements
-        (athlete_id, date, shoulders_cm, chest_cm, waist_cm, hips_cm, arm_cm, thigh_cm,
-         humerus_diam_cm, femur_diam_cm, arm_length_cm, leg_length_cm, notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-    `).run(req.params.athleteId, d.date,
-      d.shoulders_cm ?? null, d.chest_cm ?? null,
-      d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null,
-      d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null,
-      d.arm_length_cm ?? null, d.leg_length_cm ?? null, d.notes ?? null)
-    res.status(201).json(db.prepare('SELECT * FROM anthropometry_measurements WHERE id = ?').get(result.lastInsertRowid))
+    res.status(201).json(insertAnthropometry(db, req.params.athleteId, parse.data))
   })
 
   router.put('/:athleteId/anthropometry/:id', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = anthropometrySchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
     const d = parse.data
     const result = db.prepare(`
       UPDATE anthropometry_measurements SET
-        date=?, shoulders_cm=?, chest_cm=?, waist_cm=?, hips_cm=?, arm_cm=?, thigh_cm=?,
-        humerus_diam_cm=?, femur_diam_cm=?, arm_length_cm=?, leg_length_cm=?, notes=?
+        date=?, shoulders_cm=?, chest_cm=?, waist_cm=?, hips_cm=?, arm_cm=?, thigh_cm=?, calf_cm=?,
+        humerus_diam_cm=?, femur_diam_cm=?, wrist_cm=?, arm_length_cm=?, leg_length_cm=?, notes=?
       WHERE id=? AND athlete_id=?
     `).run(d.date,
       d.shoulders_cm ?? null, d.chest_cm ?? null,
-      d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null,
-      d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null,
+      d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null, d.calf_cm ?? null,
+      d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null, d.wrist_cm ?? null,
       d.arm_length_cm ?? null, d.leg_length_cm ?? null, d.notes ?? null,
       req.params.id, req.params.athleteId)
     if (result.changes === 0) return res.status(404).json({ error: 'Non trovato' })

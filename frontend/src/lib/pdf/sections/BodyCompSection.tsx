@@ -1,15 +1,15 @@
 import { View, Text, Svg, Rect, Circle } from '@react-pdf/renderer'
-import { S } from '../pdfStyles'
+import { PRINT_LEVELS, S } from '../pdfStyles'
 import type { BodyCompositionMeasurement } from '@shared/types'
 
 // WHO BMI 6 categories
 const BMI_ZONES = [
-  { label: 'Sottopeso', max: 18.5, color: '#4a8fdd' },
-  { label: 'Normopeso', max: 25,   color: '#2a8a2a' },
-  { label: 'Sovrappeso', max: 30,  color: '#f0b040' },
-  { label: 'Obeso I',   max: 35,   color: '#e07020' },
-  { label: 'Obeso II',  max: 40,   color: '#e05252' },
-  { label: 'Obeso III', max: 60,   color: '#a01010' },
+  { label: 'Sottopeso', max: 18.5, color: PRINT_LEVELS[0] },
+  { label: 'Normopeso', max: 25,   color: PRINT_LEVELS[1] },
+  { label: 'Sovrappeso', max: 30,  color: PRINT_LEVELS[2] },
+  { label: 'Obeso I',   max: 35,   color: PRINT_LEVELS[3] },
+  { label: 'Obeso II',  max: 40,   color: PRINT_LEVELS[4] },
+  { label: 'Obeso III', max: 60,   color: PRINT_LEVELS[5] },
 ]
 
 const GAUGE_W = 280
@@ -34,7 +34,7 @@ export default function BodyCompSection({ measurement: m }: Props) {
       <Svg width={GAUGE_W} height={44} viewBox={`0 0 ${GAUGE_W} 44`}>
         {/* Color bands */}
         {BMI_ZONES.map((z, i) => (
-          <Rect key={i} x={i * zoneW} y={8} width={zoneW} height={20} fill={z.color} fillOpacity={0.75} />
+          <Rect key={i} x={i * zoneW} y={8} width={zoneW} height={20} fill={z.color} />
         ))}
         {/* Marker */}
         <Circle cx={mx} cy={18} r={6} fill="#1a1a2e" />
@@ -45,7 +45,7 @@ export default function BodyCompSection({ measurement: m }: Props) {
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
         {BMI_ZONES.map((z, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-            <View style={{ width: 8, height: 8, backgroundColor: z.color, borderRadius: 2, opacity: 0.75 }} />
+            <View style={{ width: 8, height: 8, backgroundColor: z.color, borderRadius: 2 }} />
             <Text style={{ fontFamily: 'Helvetica', fontSize: 6.5, color: '#666666' }}>
               {z.label}
             </Text>

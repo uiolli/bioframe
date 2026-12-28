@@ -4,8 +4,7 @@ import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
-import { trendData } from '../../lib/trendData'
+import TrendGrid from '../../components/TrendGrid'
 import type { SpeedMeasurement, NewSpeedMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -114,9 +113,15 @@ export default function SpeedPage() {
       )}
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
-        <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'CMJ (cm)', data: trendData(measurements, m => m.vertical_jump_cm), color: '#ff9800' },
-          { label: 'Watt stimati', data: trendData(measurements, m => m.watts_estimated), color: '#f0b040' },
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'Salto verticale (CMJ)', value: m => m.vertical_jump_cm, unit: 'cm' },
+          { label: 'Salto orizzontale', value: m => m.horizontal_jump_cm, unit: 'cm' },
+          { label: 'Potenza stimata', value: m => m.watts_estimated, unit: 'W' },
+          { label: '10 m', value: m => m.sprint_10m_s, unit: 's' },
+          { label: '30 m', value: m => m.sprint_30m_s, unit: 's' },
+          { label: '60 m', value: m => m.sprint_60m_s, unit: 's' },
+          { label: '100 m', value: m => m.sprint_100m_s, unit: 's' },
+          { label: '400 m', value: m => m.sprint_400m_s, unit: 's' },
         ]} />
       )}
     </div>

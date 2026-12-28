@@ -185,13 +185,34 @@ export interface AnthropometryMeasurement {
   hips_cm?: number
   arm_cm?: number
   thigh_cm?: number
+  calf_cm?: number
   humerus_diam_cm?: number
   femur_diam_cm?: number
+  wrist_cm?: number
   arm_length_cm?: number
   leg_length_cm?: number
   notes?: string
 }
 export type NewAnthropometryMeasurement = Omit<AnthropometryMeasurement, 'id' | 'athlete_id'>
+
+/** Una sessione di misura: data, statura e peso valgono per tutte le parti. */
+export interface NewMeasurementSession {
+  date: string
+  height_cm?: number
+  weight_kg?: number
+  notes?: string
+  somatotype?: Omit<NewSomatotypeMeasurement, 'date' | 'height_cm' | 'weight_kg' | 'notes'>
+  anthropometry?: Omit<NewAnthropometryMeasurement, 'date' | 'notes'>
+  strength?: Omit<NewStrengthMeasurement, 'date' | 'body_weight_kg' | 'notes'>
+  wellness?: Omit<NewWellnessMeasurement, 'date' | 'notes'>
+}
+export interface MeasurementSession {
+  somatotype?: SomatotypeMeasurement
+  body_composition?: BodyCompositionMeasurement   // statura e peso, se manca il somatotipo
+  anthropometry?: AnthropometryMeasurement
+  strength?: StrengthMeasurement
+  wellness?: WellnessMeasurement
+}
 
 export interface WellnessMeasurement {
   id: number

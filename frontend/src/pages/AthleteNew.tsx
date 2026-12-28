@@ -24,7 +24,7 @@ export default function AthleteNew() {
         sport: form.sport || undefined,
         notes: form.notes || undefined,
       })
-      navigate(`/athletes/${a.id}/somatotype`)
+      navigate(`/athletes/${a.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       setSaving(false)
@@ -65,7 +65,7 @@ export default function AthleteNew() {
               <label>Note</label>
               <textarea value={form.notes} onChange={set('notes')} rows={3} style={{ resize: 'vertical' }} />
             </div>
-            {error && <div style={{ color: 'var(--accent-endo)', fontSize: '0.82rem' }}>{error}</div>}
+            {error && <div style={{ color: 'var(--danger)', fontSize: '0.82rem' }}>{error}</div>}
             <button className="btn btn-primary" onClick={save} disabled={saving} style={{ alignSelf: 'flex-start' }}>
               <Save size={14} /> {saving ? 'Salvataggio...' : 'Salva atleta'}
             </button>

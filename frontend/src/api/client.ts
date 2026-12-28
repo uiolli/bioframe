@@ -1,6 +1,6 @@
 import type {
   AppStatus, Center, Role, SessionUser, UserAccount,
-  Athlete, NewAthlete,
+  Athlete, NewAthlete, MeasurementSession, NewMeasurementSession,
   SomatotypeMeasurement, NewSomatotypeMeasurement,
   BodyCompositionMeasurement, NewBodyCompositionMeasurement,
   DexaMeasurement, NewDexaMeasurement,
@@ -63,6 +63,9 @@ export const api = {
     create: (d: NewAthlete) => req<Athlete>('/api/athletes', { method: 'POST', body: JSON.stringify(d) }),
     update: (id: number, d: Partial<NewAthlete>) => req<Athlete>(`/api/athletes/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
     delete: (id: number) => req<void>(`/api/athletes/${id}`, { method: 'DELETE' }),
+  },
+  measurementSession: {
+    create: (aid: number, d: NewMeasurementSession) => req<MeasurementSession>(`/api/athletes/${aid}/session`, body('POST', d)),
   },
   somatotype: {
     list: (aid: number) => req<SomatotypeMeasurement[]>(`/api/athletes/${aid}/somatotype`),

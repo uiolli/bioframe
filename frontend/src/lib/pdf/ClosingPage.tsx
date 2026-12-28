@@ -57,7 +57,7 @@ export default function ClosingPage({ athlete, reportDate, center, domains, over
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
                 <Text style={{ fontFamily: 'Times-Bold', fontSize: 11, color: C.dark }}>{d.keyValue}</Text>
-                <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 10, color: d.trend === 'up' ? C.green : d.trend === 'down' ? C.red : C.muted }}>
+                <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 10, color: C.dark }}>
                   {d.trend === 'up' ? '+' : d.trend === 'down' ? '-' : '='}
                 </Text>
               </View>

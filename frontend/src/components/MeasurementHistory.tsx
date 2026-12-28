@@ -94,7 +94,7 @@ export default function MeasurementHistory<T extends { id: number; date: string 
             ) : (
               <>
                 <button className="icon-btn" onClick={() => onEdit(m)}><Pencil size={14} /></button>
-                <button className="icon-btn" onClick={() => setConfirmDelete(m.id)} style={{ color: 'var(--accent-endo)' }}>
+                <button className="icon-btn" onClick={() => setConfirmDelete(m.id)} style={{ color: 'var(--danger)' }}>
                   <Trash2 size={14} />
                 </button>
               </>

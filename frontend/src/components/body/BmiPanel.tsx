@@ -3,8 +3,9 @@ import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../SubTabs'
 import MeasurementHistory, { type Column } from '../MeasurementHistory'
-import TrendChart from '../TrendChart'
-import { BMI_FAT_NOTE } from '../../lib/composition'
+import TrendGrid from '../TrendGrid'
+import { LEVELS } from '../../lib/palette'
+import { BMI_FAT_NOTE, num } from '../../lib/composition'
 import type { BodyCompositionMeasurement, NewBodyCompositionMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -13,13 +14,19 @@ const EMPTY: NewBodyCompositionMeasurement = { date: new Date().toISOString().sp
 // ─── BMI gauge ───────────────────────────────────────────────────────────────
 
 const BMI_CATS = [
-  { max: 18.5, label: 'Sottopeso',        color: '#4a8fdd' },
-  { max: 25.0, label: 'Normopeso',        color: '#4caf50' },
-  { max: 30.0, label: 'Sovrappeso',       color: '#f0b040' },
-  { max: 35.0, label: 'Obesità I',        color: '#e07030' },
-  { max: 40.0, label: 'Obesità II',       color: '#e05252' },
-  { max: Infinity, label: 'Obesità III',  color: '#b02020' },
+  { max: 18.5, label: 'Sottopeso',        color: LEVELS[0] },
+  { max: 25.0, label: 'Normopeso',        color: LEVELS[1] },
+  { max: 30.0, label: 'Sovrappeso',       color: LEVELS[2] },
+  { max: 35.0, label: 'Obesità I',        color: LEVELS[3] },
+  { max: 40.0, label: 'Obesità II',       color: LEVELS[4] },
+  { max: Infinity, label: 'Obesità III',  color: LEVELS[5] },
 ]
+
+/** Fasce del BMI sulla scala 10–45. */
+const GAUGE = `linear-gradient(to right, ${BMI_CATS.map((c, i) => {
+  const from = i ? bmiPct(BMI_CATS[i - 1].max) : 0, to = c.max === Infinity ? 100 : bmiPct(c.max)
+  return `${c.color} ${from}%, ${c.color} ${to}%`
+}).join(', ')})`
 
 function bmiPct(bmi: number) { return Math.min(Math.max((bmi - 10) / 35 * 100, 1), 99) }
 function bmiCategory(bmi: number) { return BMI_CATS.find(c => bmi < c.max)! }
@@ -35,11 +42,11 @@ function BmiGauge({ bmi }: { bmi: number }) {
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Rapporto peso/altezza² — riferimento OMS</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
-          <div style={{ fontSize: '2.4rem', fontWeight: 800, lineHeight: 1, color: cat.color }}>{bmi.toFixed(1)}</div>
+          <div style={{ fontSize: '2.4rem', fontWeight: 800, lineHeight: 1 }}>{num(bmi)}</div>
           <span style={{
             padding: '3px 12px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700,
             letterSpacing: '0.06em', textTransform: 'uppercase',
-            color: cat.color, background: cat.color + '22', border: `1px solid ${cat.color}55`,
+            color: 'var(--text-primary)', border: '1px solid var(--border)',
           }}>
             {cat.label}
           </span>
@@ -50,7 +57,7 @@ function BmiGauge({ bmi }: { bmi: number }) {
       <div style={{ position: 'relative', height: 14, marginBottom: 10 }}>
         <div style={{
           position: 'absolute', inset: 0, borderRadius: 7, opacity: 0.85,
-          background: 'linear-gradient(to right, #4a8fdd 0%, #4a8fdd 24.3%, #4caf50 24.3%, #4caf50 42.9%, #f0b040 42.9%, #f0b040 57.1%, #e07030 57.1%, #e07030 71.4%, #e05252 71.4%, #e05252 85.7%, #b02020 85.7%, #b02020 100%)',
+          background: GAUGE,
         }} />
         {/* marker */}
         <div style={{
@@ -64,16 +71,15 @@ function BmiGauge({ bmi }: { bmi: number }) {
             position: 'absolute', bottom: 20,
             background: 'var(--bg-secondary)', border: '1px solid var(--border)',
             borderRadius: 'var(--radius-sm)', padding: '2px 7px',
-            fontSize: '0.7rem', fontWeight: 700, color: cat.color, whiteSpace: 'nowrap',
+            fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap',
           }}>
-            {bmi.toFixed(1)}
+            {num(bmi)}
           </div>
           {/* dot */}
           <div style={{
             width: 18, height: 18, borderRadius: '50%',
-            background: cat.color,
+            background: 'var(--text-primary)',
             border: '3px solid var(--bg-card)',
-            boxShadow: `0 0 0 3px ${cat.color}44`,
           }} />
         </div>
       </div>
@@ -141,7 +147,6 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
     setMeasurements(ms => ms.filter(m => m.id !== measId))
   }
 
-  const dates = [...measurements].reverse().map(m => m.date)
   const latest = measurements[0]
   const previewBmi = form.height_cm > 0 && form.weight_kg > 0
     ? form.weight_kg / Math.pow(form.height_cm / 100, 2)
@@ -169,10 +174,10 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
 
           {latest && !previewBmi && (
             <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
-              {[['BF%', `${latest.body_fat_pct}%`, '#e05252'], ['Massa magra', `${latest.lean_mass_kg} kg`, '#4a8fdd']].map(([l, v, c]) => (
+              {[['BF%', `${latest.body_fat_pct}%`], ['Massa magra', `${latest.lean_mass_kg} kg`]].map(([l, v]) => (
                 <div key={String(l)} className="card" style={{ textAlign: 'center' }}>
-                  <div className="label" style={{ color: String(c) }}>{String(l)}</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 800, color: String(c), marginTop: 4 }}>{String(v)}</div>
+                  <div className="label">{String(l)}</div>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: 4 }}>{String(v)}</div>
                 </div>
               ))}
             </div>
@@ -180,10 +185,10 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
 
           {previewBmi !== null && latest && (
             <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
-              {[['BF% (ultima)', `${latest.body_fat_pct}%`, '#e05252'], ['Massa magra (ultima)', `${latest.lean_mass_kg} kg`, '#4a8fdd']].map(([l, v, c]) => (
+              {[['BF% (ultima)', `${latest.body_fat_pct}%`], ['Massa magra (ultima)', `${latest.lean_mass_kg} kg`]].map(([l, v]) => (
                 <div key={String(l)} className="card" style={{ textAlign: 'center' }}>
-                  <div className="label" style={{ color: String(c) }}>{String(l)}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: String(c), marginTop: 4 }}>{String(v)}</div>
+                  <div className="label">{String(l)}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: 4 }}>{String(v)}</div>
                 </div>
               ))}
             </div>
@@ -201,10 +206,10 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
 
       {view === 'charts' && (
-        <TrendChart dates={dates} series={[
-          { label: 'BMI', data: [...measurements].reverse().map(m => m.bmi), color: '#f0b040' },
-          { label: 'BF%', data: [...measurements].reverse().map(m => m.body_fat_pct), color: '#e05252' },
-          { label: 'Massa magra (kg)', data: [...measurements].reverse().map(m => m.lean_mass_kg), color: '#4a8fdd' },
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'BMI', value: m => m.bmi },
+          { label: 'Grasso, stima dal BMI', value: m => m.body_fat_pct, unit: '%' },
+          { label: 'Massa magra, stima dal BMI', value: m => m.lean_mass_kg, unit: 'kg' },
         ]} />
       )}
     </div>

@@ -6,6 +6,10 @@ const FIELDS: Record<string, string> = {
   calf_mm: 'plica polpaccio', abdominal_mm: 'plica addome', thigh_mm: 'plica coscia',
   humerus_cm: 'diametro omero', femur_cm: 'diametro femore', wrist_cm: 'diametro polso',
   arm_circ_cm: 'circonferenza braccio', calf_circ_cm: 'circonferenza polpaccio',
+  shoulders_cm: 'circonferenza spalle', chest_cm: 'circonferenza torace', waist_cm: 'circonferenza vita', hips_cm: 'circonferenza fianchi',
+  arm_cm: 'circonferenza braccio', thigh_cm: 'circonferenza coscia', calf_cm: 'circonferenza polpaccio',
+  squat_1rm_kg: 'squat', bench_1rm_kg: 'panca', deadlift_1rm_kg: 'stacco',
+  hrv_ms: 'variabilità cardiaca', readiness_score: 'prontezza (da 1 a 10, senza decimali)', fatigue_score: 'fatica (da 1 a 10, senza decimali)',
   bmc_kg: 'contenuto minerale', bmd_g_cm2: 'densità minerale', z_score: 'Z-score', t_score: 'T-score',
 }
 

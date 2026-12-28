@@ -4,8 +4,7 @@ import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
-import { trendData } from '../../lib/trendData'
+import TrendGrid from '../../components/TrendGrid'
 import type { AnthropometryMeasurement, NewAnthropometryMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -18,6 +17,7 @@ const COLS: Column<AnthropometryMeasurement>[] = [
   { key: 'hips_cm', label: 'Fianchi', format: v => `${v} cm` },
   { key: 'arm_cm', label: 'Braccio', format: v => `${v} cm` },
   { key: 'thigh_cm', label: 'Coscia', format: v => `${v} cm` },
+  { key: 'calf_cm', label: 'Polpaccio', format: v => `${v} cm` },
 ]
 
 export default function AnthropometryPage() {
@@ -49,7 +49,7 @@ export default function AnthropometryPage() {
   }
 
   function startEdit(m: AnthropometryMeasurement) {
-    setForm({ date: m.date, shoulders_cm: m.shoulders_cm, chest_cm: m.chest_cm, waist_cm: m.waist_cm, hips_cm: m.hips_cm, arm_cm: m.arm_cm, thigh_cm: m.thigh_cm, humerus_diam_cm: m.humerus_diam_cm, femur_diam_cm: m.femur_diam_cm, arm_length_cm: m.arm_length_cm, leg_length_cm: m.leg_length_cm, notes: m.notes })
+    setForm({ date: m.date, shoulders_cm: m.shoulders_cm, chest_cm: m.chest_cm, waist_cm: m.waist_cm, hips_cm: m.hips_cm, arm_cm: m.arm_cm, thigh_cm: m.thigh_cm, calf_cm: m.calf_cm, wrist_cm: m.wrist_cm, humerus_diam_cm: m.humerus_diam_cm, femur_diam_cm: m.femur_diam_cm, arm_length_cm: m.arm_length_cm, leg_length_cm: m.leg_length_cm, notes: m.notes })
     setEditId(m.id); setView('insert')
   }
 
@@ -82,6 +82,7 @@ export default function AnthropometryPage() {
               {numField('Fianchi', 'hips_cm')}
               {numField('Braccio', 'arm_cm')}
               {numField('Coscia', 'thigh_cm')}
+              {numField('Polpaccio', 'calf_cm')}
             </div>
           </div>
           <div className="form-section">
@@ -89,6 +90,7 @@ export default function AnthropometryPage() {
             <div className="form-grid">
               {numField('Diam. omero', 'humerus_diam_cm')}
               {numField('Diam. femore', 'femur_diam_cm')}
+              {numField('Diam. polso', 'wrist_cm')}
             </div>
           </div>
           <div className="form-section">
@@ -108,12 +110,14 @@ export default function AnthropometryPage() {
       )}
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
-        <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'Spalle (cm)', data: trendData(measurements, m => m.shoulders_cm), color: '#ab6be0' },
-          { label: 'Torace (cm)', data: trendData(measurements, m => m.chest_cm), color: '#50c860' },
-          { label: 'Vita (cm)', data: trendData(measurements, m => m.waist_cm), color: '#26c6da' },
-          { label: 'Fianchi (cm)', data: trendData(measurements, m => m.hips_cm), color: '#f0b040' },
-          { label: 'Braccio (cm)', data: trendData(measurements, m => m.arm_cm), color: '#4a8fdd' },
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'Spalle', value: m => m.shoulders_cm, unit: 'cm' },
+          { label: 'Torace', value: m => m.chest_cm, unit: 'cm' },
+          { label: 'Vita', value: m => m.waist_cm, unit: 'cm' },
+          { label: 'Fianchi', value: m => m.hips_cm, unit: 'cm' },
+          { label: 'Braccio', value: m => m.arm_cm, unit: 'cm' },
+          { label: 'Coscia', value: m => m.thigh_cm, unit: 'cm' },
+          { label: 'Polpaccio', value: m => m.calf_cm, unit: 'cm' },
         ]} />
       )}
     </div>

@@ -54,14 +54,13 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
             <Circle cx={V.meso.x} cy={V.meso.y} r={5} fill={C.meso} />
             <Circle cx={V.ecto.x} cy={V.ecto.y} r={5} fill={C.ecto} />
             {/* Athlete dot */}
-            <Circle cx={pt.x} cy={pt.y} r={10} fill={C.meso} fillOpacity={0.2} />
             <Circle cx={pt.x} cy={pt.y} r={6} fill="#1a1a2e" />
             <Circle cx={pt.x} cy={pt.y} r={3} fill="#ffffff" />
           </Svg>
           <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: '#666666', marginTop: 4 }}>
             Categoria: {category}
           </Text>
-          <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: '#888888', marginTop: 2 }}>
+          <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted, marginTop: 2 }}>
             Endo {endo}  ·  Meso {meso}  ·  Ecto {ecto}
           </Text>
         </View>
@@ -73,7 +72,7 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
           <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 7, color: C.dark, marginTop: 4 }}>
             {category}
           </Text>
-          <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: '#888888' }}>
+          <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted }}>
             {m.height_cm} cm / {m.weight_kg} kg
           </Text>
         </View>
@@ -87,9 +86,9 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
         </Text>
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
           {[
-            { label: 'Vertice ENDO', bg: '#fff0f0', border: C.endo, text: texts.zones.endo },
-            { label: 'Vertice MESO', bg: '#fff8e8', border: C.meso, text: texts.zones.meso },
-            { label: 'Vertice ECTO', bg: '#eef4ff', border: C.ecto, text: texts.zones.ecto },
+            { label: 'Vertice ENDO', bg: '#fdf1eb', border: C.endo, text: texts.zones.endo },
+            { label: 'Vertice MESO', bg: '#edf4fb', border: C.meso, text: texts.zones.meso },
+            { label: 'Vertice ECTO', bg: '#e9f6f3', border: C.ecto, text: texts.zones.ecto },
           ].map(z => (
             <View key={z.label} style={{ flex: 1, backgroundColor: z.bg, borderWidth: 1, borderColor: z.border, borderRadius: 5, padding: 6 }}>
               <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 7, color: z.border, marginBottom: 3 }}>{z.label}</Text>
@@ -98,7 +97,7 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
           ))}
         </View>
         <View style={{ backgroundColor: '#f4f4f8', borderRadius: 5, padding: 8 }}>
-          <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 7, color: '#888888', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Il tuo posizionamento</Text>
+          <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 7, color: C.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Il tuo posizionamento</Text>
           <Text style={{ fontFamily: 'Helvetica', fontSize: 8, color: '#333333', lineHeight: 1.6 }}>
             {`La componente dominante e la ${meso >= endo && meso >= ecto ? 'Mesomorfia' : endo >= meso && endo >= ecto ? 'Endomorfia' : 'Ectomorfia'} (punteggio ${meso >= endo && meso >= ecto ? meso : endo >= meso && endo >= ecto ? endo : ecto}). Categoria: ${category}. Il pallino si trova nella zona ${meso >= endo && meso >= ecto ? 'superiore-centrale' : endo >= meso && endo >= ecto ? 'inferiore-sinistra' : 'inferiore-destra'} del triangolo.`}
           </Text>

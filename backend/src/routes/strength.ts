@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type Database from 'better-sqlite3'
 import { calcStrength } from '../calculations/strength'
 
-const schema = z.object({
+export const strengthSchema = z.object({
   date: z.string(),
   body_weight_kg: z.number().positive(),
   squat_1rm_kg: z.number().positive().optional(),
@@ -12,6 +12,19 @@ const schema = z.object({
   ohp_1rm_kg: z.number().positive().optional(),
   notes: z.string().optional(),
 })
+
+export function insertStrength(db: Database.Database, athleteId: string, d: z.infer<typeof strengthSchema>) {
+  const { squat_rel, bench_rel, deadlift_rel, ohp_rel } = calcStrength(d)
+  const result = db.prepare(`
+    INSERT INTO strength_measurements
+      (athlete_id, date, body_weight_kg, squat_1rm_kg, bench_1rm_kg, deadlift_1rm_kg, ohp_1rm_kg,
+       squat_rel, bench_rel, deadlift_rel, ohp_rel, notes)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+  `).run(athleteId, d.date, d.body_weight_kg,
+    d.squat_1rm_kg ?? null, d.bench_1rm_kg ?? null, d.deadlift_1rm_kg ?? null, d.ohp_1rm_kg ?? null,
+    squat_rel, bench_rel, deadlift_rel, ohp_rel, d.notes ?? null)
+  return db.prepare('SELECT * FROM strength_measurements WHERE id = ?').get(result.lastInsertRowid)
+}
 
 export default function strengthRouter(db: Database.Database): Router {
   const router = Router()
@@ -23,23 +36,13 @@ export default function strengthRouter(db: Database.Database): Router {
   })
 
   router.post('/:athleteId/strength', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = strengthSchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
-    const d = parse.data
-    const { squat_rel, bench_rel, deadlift_rel, ohp_rel } = calcStrength(d)
-    const result = db.prepare(`
-      INSERT INTO strength_measurements
-        (athlete_id, date, body_weight_kg, squat_1rm_kg, bench_1rm_kg, deadlift_1rm_kg, ohp_1rm_kg,
-         squat_rel, bench_rel, deadlift_rel, ohp_rel, notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-    `).run(req.params.athleteId, d.date, d.body_weight_kg,
-      d.squat_1rm_kg ?? null, d.bench_1rm_kg ?? null, d.deadlift_1rm_kg ?? null, d.ohp_1rm_kg ?? null,
-      squat_rel, bench_rel, deadlift_rel, ohp_rel, d.notes ?? null)
-    res.status(201).json(db.prepare('SELECT * FROM strength_measurements WHERE id = ?').get(result.lastInsertRowid))
+    res.status(201).json(insertStrength(db, req.params.athleteId, parse.data))
   })
 
   router.put('/:athleteId/strength/:id', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = strengthSchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
     const d = parse.data
     const { squat_rel, bench_rel, deadlift_rel, ohp_rel } = calcStrength(d)

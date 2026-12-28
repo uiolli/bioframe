@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
-import { Line } from 'react-chartjs-2'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
+import TrendGrid from '../../components/TrendGrid'
 import type {
   Athlete,
   StrongfirstTestSfg1, NewStrongfirstTestSfg1,
@@ -41,10 +40,9 @@ function PassBadge({ pass }: { pass?: number | null }) {
   return (
     <span style={{
       padding: '2px 8px', borderRadius: 10, fontSize: '0.7rem', fontWeight: 700,
-      background: pass === 1 ? 'rgba(80,200,96,0.15)' : 'rgba(224,82,82,0.15)',
-      color: pass === 1 ? '#50c860' : '#e05252',
+      border: '1px solid var(--border)', color: pass === 1 ? 'var(--text-primary)' : 'var(--text-secondary)',
     }}>
-      {pass === 1 ? 'PASS' : 'FAIL'}
+      {pass === 1 ? '✓ Superato' : '✗ Non superato'}
     </span>
   )
 }
@@ -56,7 +54,7 @@ function CheckField({ label, value, onChange }: { label: string; value: number |
       display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
       padding: '7px 10px',
       background: 'var(--bg-secondary)',
-      border: `1px solid ${checked ? '#4a8fdd' : 'var(--border)'}`,
+      border: `1px solid ${checked ? 'var(--command)' : 'var(--border)'}`,
       borderRadius: 'var(--radius-sm)',
       fontSize: '0.82rem',
       color: checked ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -67,16 +65,16 @@ function CheckField({ label, value, onChange }: { label: string; value: number |
         type="checkbox"
         checked={checked}
         onChange={e => onChange(e.target.checked ? 1 : 0)}
-        style={{ display: 'none' }}
+        className="visually-hidden"
       />
       <div style={{
         width: 16, height: 16, flexShrink: 0,
-        background: checked ? 'rgba(74,143,221,0.2)' : 'var(--bg-card)',
-        border: `1px solid ${checked ? '#4a8fdd' : 'var(--text-muted)'}`,
+        background: checked ? 'var(--command-soft)' : 'var(--bg-card)',
+        border: `1px solid ${checked ? 'var(--command)' : 'var(--text-muted)'}`,
         borderRadius: 4,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        {checked && <span style={{ color: '#4a8fdd', fontSize: 11, fontWeight: 700, lineHeight: 1 }}>✓</span>}
+        {checked && <span style={{ color: 'var(--command)', fontSize: 11, fontWeight: 700, lineHeight: 1 }}>✓</span>}
       </div>
       {label}
     </label>
@@ -91,93 +89,6 @@ function getSsStandard(sex: 'M' | 'F' | undefined, kgWeight?: number, timeS?: nu
   if (kgWeight >= sinisterKg) return 'Sinister'
   if (kgWeight >= simpleKg) return 'Simple'
   return null
-}
-
-// ─── dual-axis chart ─────────────────────────────────────────────────────────
-
-interface DualSide {
-  label: string
-  data: (number | null)[]
-  color: string
-  tickFmt?: (v: number) => string
-}
-
-function DualAxisChart({ dates, left, right }: { dates: string[]; left: DualSide; right: DualSide }) {
-  if (dates.length < 2) {
-    return (
-      <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-        Inserisci almeno 2 misurazioni per visualizzare il grafico
-      </div>
-    )
-  }
-
-  const labels = dates.map(d => new Date(d).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' }))
-
-  const chartData = {
-    labels,
-    datasets: [
-      {
-        label: left.label,
-        data: left.data,
-        borderColor: left.color,
-        backgroundColor: left.color + '22',
-        pointBackgroundColor: left.color,
-        tension: 0.3, pointRadius: 4, yAxisID: 'y', spanGaps: false,
-      },
-      {
-        label: right.label,
-        data: right.data,
-        borderColor: right.color,
-        backgroundColor: right.color + '22',
-        pointBackgroundColor: right.color,
-        tension: 0.3, pointRadius: 4, yAxisID: 'y1', spanGaps: false,
-      },
-    ],
-  }
-
-  const options: any = {
-    responsive: true,
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: { labels: { color: '#9090a8', font: { size: 11 } } },
-      tooltip: {
-        callbacks: {
-          label: (ctx: any) => {
-            const fmt = ctx.datasetIndex === 0 ? left.tickFmt : right.tickFmt
-            const v = ctx.parsed.y
-            return ` ${ctx.dataset.label}: ${fmt ? fmt(v) : v}`
-          },
-        },
-      },
-    },
-    scales: {
-      x: { ticks: { color: '#5a5a72', font: { size: 10 } }, grid: { color: '#2a2a35' } },
-      y: {
-        type: 'linear', position: 'left',
-        ticks: {
-          color: left.color, font: { size: 10 },
-          ...(left.tickFmt ? { callback: (v: number) => left.tickFmt!(v) } : {}),
-        },
-        grid: { color: '#2a2a35' },
-        title: { display: true, text: left.label, color: left.color, font: { size: 10 } },
-      },
-      y1: {
-        type: 'linear', position: 'right',
-        ticks: {
-          color: right.color, font: { size: 10 },
-          ...(right.tickFmt ? { callback: (v: number) => right.tickFmt!(v) } : {}),
-        },
-        grid: { drawOnChartArea: false },
-        title: { display: true, text: right.label, color: right.color, font: { size: 10 } },
-      },
-    },
-  }
-
-  return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16 }}>
-      <Line data={chartData} options={options} />
-    </div>
-  )
 }
 
 // ─── section nav ─────────────────────────────────────────────────────────────
@@ -582,24 +493,9 @@ export default function StrongFirstPage() {
   return (
     <div>
       {/* section nav */}
-      <div style={{
-        display: 'flex', gap: 4, marginBottom: 20, flexWrap: 'wrap',
-        borderBottom: '1px solid var(--border)', paddingBottom: 12,
-      }}>
-        {SECTIONS.map(s => (
-          <button
-            key={s.id}
-            onClick={() => { setSection(s.id); setView('insert') }}
-            style={{
-              padding: '6px 14px', borderRadius: 'var(--radius-md)', border: 'none',
-              fontSize: '0.8rem', fontWeight: 500, cursor: 'pointer',
-              background: section === s.id ? 'rgba(74,143,221,0.15)' : 'var(--bg-card)',
-              color: section === s.id ? '#4a8fdd' : 'var(--text-secondary)',
-              transition: 'all 0.15s',
-            }}
-          >
-            {s.label}
-          </button>
+      <div className="tabs">
+        {SECTIONS.map(t => (
+          <button key={t.id} aria-current={section === t.id ? 'page' : undefined} onClick={() => { setSection(t.id); setView('insert') }}>{t.label}</button>
         ))}
       </div>
 
@@ -609,7 +505,7 @@ export default function StrongFirstPage() {
       {section === 'sfg1' && view === 'insert' && (
         <div>
           {sfg1EditId && (
-            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>
+            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>
               Modifica test del {new Date(sfg1Form.date).toLocaleDateString('it-IT')}
             </div>
           )}
@@ -671,18 +567,17 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'sfg1' && view === 'charts' && (
-        <DualAxisChart
-          dates={[...sfg1List].reverse().map(m => m.date)}
-          left={{ label: 'KB (kg)', data: [...sfg1List].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
-          right={{ label: 'Snatch reps', data: [...sfg1List].reverse().map(m => m.snatch_reps ?? null), color: '#4a8fdd' }}
-        />
+        <TrendGrid measurements={sfg1List} metrics={[
+          { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
+          { label: 'Ripetizioni di snatch', value: m => m.snatch_reps },
+        ]} />
       )}
 
       {/* ── SFG2 ── */}
       {section === 'sfg2' && view === 'insert' && (
         <div>
           {sfg2EditId && (
-            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>
+            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>
               Modifica test del {new Date(sfg2Form.date).toLocaleDateString('it-IT')}
             </div>
           )}
@@ -727,22 +622,18 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'sfg2' && view === 'charts' && (
-        <TrendChart
-          dates={[...sfg2List].reverse().map(m => m.date)}
-          series={[
-            { label: 'Prove superate', data: [...sfg2List].reverse().map(m =>
-              [m.snatch_pass, m.tgu_pass, m.press_pass, m.double_press_pass, m.double_front_squat_pass, m.pistol_squat_pass, m.double_cj_pass]
-                .filter(v => v === 1).length
-            ), color: '#4a8fdd' },
-          ]}
-        />
+        <TrendGrid measurements={sfg2List} metrics={[
+          { label: 'Prove superate su 7', value: m =>
+            [m.snatch_pass, m.tgu_pass, m.press_pass, m.double_press_pass, m.double_front_squat_pass, m.pistol_squat_pass, m.double_cj_pass]
+              .filter(v => v === 1).length },
+        ]} />
       )}
 
       {/* ── S&S ── */}
       {section === 'ss' && view === 'insert' && (
         <div>
           {ssEditId && (
-            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>
+            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>
               Modifica sessione del {new Date(ssForm.date).toLocaleDateString('it-IT')}
             </div>
           )}
@@ -763,12 +654,10 @@ export default function StrongFirstPage() {
           {ssStandard && (
             <div style={{
               padding: '10px 16px', borderRadius: 'var(--radius-md)', marginBottom: 12,
-              background: ssStandard === 'Sinister' ? 'rgba(224,82,82,0.1)' : 'rgba(80,200,96,0.1)',
-              border: `1px solid ${ssStandard === 'Sinister' ? '#e05252' : '#50c860'}`,
-              color: ssStandard === 'Sinister' ? '#e05252' : '#50c860',
+              background: 'var(--bg-card)', border: '1px solid var(--border)',
               fontSize: '0.9rem', fontWeight: 700,
             }}>
-              Standard raggiunto: {ssStandard}
+              ✓ Standard raggiunto: {ssStandard}
             </div>
           )}
           <div className="form-section">
@@ -794,18 +683,17 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'ss' && view === 'charts' && (
-        <DualAxisChart
-          dates={[...ssList].reverse().map(m => m.date)}
-          left={{ label: 'KB (kg)', data: [...ssList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
-          right={{ label: 'Tempo totale', data: [...ssList].reverse().map(m => m.time_total_s ?? null), color: '#4a8fdd', tickFmt: v => formatHMS(v) }}
-        />
+        <TrendGrid measurements={ssList} metrics={[
+          { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
+          { label: 'Tempo totale', value: m => m.time_total_s, format: formatHMS },
+        ]} />
       )}
 
       {/* ── ETK ── */}
       {section === 'etk' && view === 'insert' && (
         <div>
           {etkEditId && (
-            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>
+            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>
               Modifica sessione del {new Date(etkForm.date).toLocaleDateString('it-IT')}
             </div>
           )}
@@ -857,18 +745,17 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'etk' && view === 'charts' && (
-        <DualAxisChart
-          dates={[...etkList].reverse().map(m => m.date)}
-          left={{ label: 'KB (kg)', data: [...etkList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
-          right={{ label: 'Ladder rungs', data: [...etkList].reverse().map(m => m.ladder_rungs ?? null), color: '#4a8fdd' }}
-        />
+        <TrendGrid measurements={etkList} metrics={[
+          { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
+          { label: 'Gradini della scala', value: m => m.ladder_rungs },
+        ]} />
       )}
 
       {/* ── PM ── */}
       {section === 'pm' && view === 'insert' && (
         <div>
           {pmEditId && (
-            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--accent-meso)' }}>
+            <div style={{ marginBottom: 12, fontSize: '0.82rem', color: 'var(--command)' }}>
               Modifica sessione del {new Date(pmForm.date).toLocaleDateString('it-IT')}
             </div>
           )}
@@ -912,11 +799,10 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'pm' && view === 'charts' && (
-        <DualAxisChart
-          dates={[...pmList].reverse().map(m => m.date)}
-          left={{ label: 'KB (kg)', data: [...pmList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
-          right={{ label: 'Swing sets', data: [...pmList].reverse().map(m => m.swing_sets ?? null), color: '#4a8fdd' }}
-        />
+        <TrendGrid measurements={pmList} metrics={[
+          { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
+          { label: 'Serie di swing', value: m => m.swing_sets },
+        ]} />
       )}
     </div>
   )

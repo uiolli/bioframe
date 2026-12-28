@@ -132,6 +132,7 @@ const SCHEMA_SQL = `
     shoulders_cm    REAL, chest_cm        REAL,
     waist_cm        REAL, hips_cm         REAL,
     arm_cm          REAL, thigh_cm        REAL,
+    calf_cm         REAL, wrist_cm        REAL,
     humerus_diam_cm REAL, femur_diam_cm   REAL,
     arm_length_cm   REAL, leg_length_cm   REAL,
     notes           TEXT
@@ -229,7 +230,7 @@ export function initDb(dbPath?: string): Database.Database {
   ] as [string, string][]) {
     try { db.exec(`ALTER TABLE flexibility_measurements ADD COLUMN ${col} ${type}`) } catch {}
   }
-  for (const col of ['shoulders_cm', 'chest_cm']) {
+  for (const col of ['shoulders_cm', 'chest_cm', 'calf_cm', 'wrist_cm']) {
     try { db.exec(`ALTER TABLE anthropometry_measurements ADD COLUMN ${col} REAL`) } catch {}
   }
   for (const col of ['wrist_cm', 'abdominal_mm', 'thigh_mm']) {

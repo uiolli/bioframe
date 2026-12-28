@@ -4,8 +4,7 @@ import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
-import { trendData } from '../../lib/trendData'
+import TrendGrid from '../../components/TrendGrid'
 import type { StrengthMeasurement, NewStrengthMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -57,7 +56,6 @@ export default function StrengthPage() {
     setMeasurements(ms => ms.filter(m => m.id !== measId))
   }
 
-  const dates = [...measurements].reverse().map(m => m.date)
 
   function numField(label: string, k: keyof NewStrengthMeasurement, unit = 'kg') {
     return (
@@ -99,11 +97,12 @@ export default function StrengthPage() {
       )}
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
-        <TrendChart dates={dates} series={[
-          { label: 'Squat rel.', data: trendData(measurements, m => m.squat_rel), color: '#f0b040' },
-          { label: 'Panca rel.', data: trendData(measurements, m => m.bench_rel), color: '#4a8fdd' },
-          { label: 'Stacco rel.', data: trendData(measurements, m => m.deadlift_rel), color: '#e05252' },
-        ]} yLabel="kg/BW" />
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'Squat', value: m => m.squat_rel, unit: '× peso' },
+          { label: 'Panca', value: m => m.bench_rel, unit: '× peso' },
+          { label: 'Stacco', value: m => m.deadlift_rel, unit: '× peso' },
+          { label: 'Overhead press', value: m => m.ohp_rel, unit: '× peso' },
+        ]} />
       )}
     </div>
   )

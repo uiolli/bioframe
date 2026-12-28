@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import { api } from '../../api/client'
+import StatTile from '../../components/StatTile'
+import { buildTiles } from '../../lib/summary'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
-import TrendChart from '../../components/TrendChart'
-import { trendData } from '../../lib/trendData'
+import TrendGrid from '../../components/TrendGrid'
 import type { WellnessMeasurement, NewWellnessMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -65,8 +66,16 @@ export default function WellnessPage() {
     )
   }
 
+  const tiles = buildTiles({ somatotypes: [], bodyComposition: [], strength: [], endurance: [], speed: [], wellness: measurements })
+    .filter(t => t.points.length > 0)
+
   return (
     <div>
+      {tiles.length > 0 && (
+        <div className="tiles" style={{ marginBottom: 24 }}>
+          {tiles.map(t => <StatTile key={t.key} tile={t} baseline="first" athleteId={athleteId} />)}
+        </div>
+      )}
       <SubTabs active={view} onChange={setView} />
       {view === 'insert' && (
         <div>
@@ -96,10 +105,12 @@ export default function WellnessPage() {
       )}
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
-        <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'HRV (ms)', data: trendData(measurements, m => m.hrv_ms), color: '#ef9a9a' },
-          { label: 'Prontezza', data: trendData(measurements, m => m.readiness_score), color: '#4CAF50' },
-          { label: 'RPE', data: trendData(measurements, m => m.rpe), color: '#e05252' },
+        <TrendGrid measurements={measurements} metrics={[
+          { label: 'Variabilità cardiaca', value: m => m.hrv_ms, unit: 'ms' },
+          { label: 'Prontezza (1–10)', value: m => m.readiness_score },
+          { label: 'Fatica (1–10)', value: m => m.fatigue_score },
+          { label: 'Sforzo percepito (1–10)', value: m => m.rpe },
+          { label: 'Qualità del sonno (1–5)', value: m => m.sleep_quality },
         ]} />
       )}
     </div>

@@ -5,7 +5,7 @@ import { calcSomatotype } from '../calculations/somatotype'
 import { calcComposition } from '../calculations/composition'
 import type { SomatotypeMeasurement } from '../../../shared/types'
 
-const schema = z.object({
+export const somatotypeSchema = z.object({
   date: z.string(),
   height_cm: z.number().positive(),
   weight_kg: z.number().positive(),
@@ -23,52 +23,63 @@ const schema = z.object({
   notes: z.string().optional(),
 })
 
+// La composizione dipende dal sesso dell'atleta, che può cambiare dopo il salvataggio:
+// si calcola quando si legge la misurazione, non quando la si scrive.
+type Row = Omit<SomatotypeMeasurement, 'composition' | 'composition_missing'>
+type Sex = 'M' | 'F' | null | undefined
+
+const sexOf = (db: Database.Database, athleteId: number | string): Sex =>
+  (db.prepare('SELECT sex FROM athletes WHERE id = ?').get(athleteId) as { sex: Sex } | undefined)?.sex
+
+function withComposition(row: Row, sex: Sex): SomatotypeMeasurement {
+  const { composition, missing } = calcComposition(row, sex)
+  return { ...row, composition, composition_missing: missing }
+}
+
+function readSomatotype(db: Database.Database, id: number | bigint | string): SomatotypeMeasurement {
+  const row = db.prepare('SELECT * FROM somatotype_measurements WHERE id = ?').get(id) as Row
+  return withComposition(row, sexOf(db, row.athlete_id))
+}
+
+export function insertSomatotype(db: Database.Database, athleteId: string, d: z.infer<typeof somatotypeSchema>) {
+  const { endo, meso, ecto, category } = calcSomatotype(d)
+  const result = db.prepare(`
+    INSERT INTO somatotype_measurements
+      (athlete_id, date, height_cm, weight_kg, triceps_mm, subscapular_mm,
+       suprailiac_mm, calf_mm, humerus_cm, femur_cm, arm_circ_cm, calf_circ_cm,
+       wrist_cm, abdominal_mm, thigh_mm, endo, meso, ecto, category, notes)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  `).run(
+    athleteId, d.date, d.height_cm, d.weight_kg,
+    d.triceps_mm, d.subscapular_mm, d.suprailiac_mm, d.calf_mm,
+    d.humerus_cm, d.femur_cm, d.arm_circ_cm, d.calf_circ_cm,
+    d.wrist_cm ?? null, d.abdominal_mm ?? null, d.thigh_mm ?? null,
+    endo, meso, ecto, category, d.notes ?? null
+  )
+  return readSomatotype(db, result.lastInsertRowid)
+}
+
 export default function somatotypeRouter(db: Database.Database): Router {
   const router = Router()
 
-  // La composizione dipende dal sesso dell'atleta, che può cambiare dopo il salvataggio:
-  // si calcola quando si legge la misurazione, non quando la si scrive.
-  type Row = Omit<SomatotypeMeasurement, 'composition' | 'composition_missing'>
-  const sexOf = (athleteId: number | string) =>
-    (db.prepare('SELECT sex FROM athletes WHERE id = ?').get(athleteId) as { sex: 'M' | 'F' | null } | undefined)?.sex
-  const withComposition = (row: Row, sex = sexOf(row.athlete_id)): SomatotypeMeasurement => {
-    const { composition, missing } = calcComposition(row, sex)
-    return { ...row, composition, composition_missing: missing }
-  }
-  const byId = (id: number | bigint | string) =>
-    withComposition(db.prepare('SELECT * FROM somatotype_measurements WHERE id = ?').get(id) as Row)
+  const byId = (id: string) => readSomatotype(db, id)
 
   router.get('/:athleteId/somatotype', (req, res) => {
     const rows = db.prepare(
       'SELECT * FROM somatotype_measurements WHERE athlete_id = ? ORDER BY date DESC'
     ).all(req.params.athleteId) as Row[]
-    const sex = sexOf(req.params.athleteId)
+    const sex = sexOf(db, req.params.athleteId)
     res.json(rows.map(r => withComposition(r, sex)))
   })
 
   router.post('/:athleteId/somatotype', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = somatotypeSchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
-    const d = parse.data
-    const { endo, meso, ecto, category } = calcSomatotype(d)
-    const result = db.prepare(`
-      INSERT INTO somatotype_measurements
-        (athlete_id, date, height_cm, weight_kg, triceps_mm, subscapular_mm,
-         suprailiac_mm, calf_mm, humerus_cm, femur_cm, arm_circ_cm, calf_circ_cm,
-         wrist_cm, abdominal_mm, thigh_mm, endo, meso, ecto, category, notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    `).run(
-      req.params.athleteId, d.date, d.height_cm, d.weight_kg,
-      d.triceps_mm, d.subscapular_mm, d.suprailiac_mm, d.calf_mm,
-      d.humerus_cm, d.femur_cm, d.arm_circ_cm, d.calf_circ_cm,
-      d.wrist_cm ?? null, d.abdominal_mm ?? null, d.thigh_mm ?? null,
-      endo, meso, ecto, category, d.notes ?? null
-    )
-    res.status(201).json(byId(result.lastInsertRowid))
+    res.status(201).json(insertSomatotype(db, req.params.athleteId, parse.data))
   })
 
   router.put('/:athleteId/somatotype/:id', (req, res) => {
-    const parse = schema.safeParse(req.body)
+    const parse = somatotypeSchema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
     const d = parse.data
     const { endo, meso, ecto, category } = calcSomatotype(d)

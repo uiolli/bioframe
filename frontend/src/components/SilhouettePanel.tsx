@@ -20,9 +20,9 @@ function Toggle({ active, onClick, children }: { active: boolean; onClick: () =>
   return (
     <button type="button" aria-pressed={active} onClick={onClick} style={{
       padding: '5px 12px', borderRadius: 6, fontSize: '0.75rem', fontWeight: 600,
-      background: active ? 'rgba(240,176,64,0.18)' : 'var(--bg-secondary)',
-      color: active ? 'var(--accent-meso)' : 'var(--text-secondary)',
-      border: `1px solid ${active ? 'rgba(240,176,64,0.5)' : 'var(--border)'}`,
+      background: active ? 'var(--command-soft)' : 'var(--bg-secondary)',
+      color: active ? 'var(--command)' : 'var(--text-secondary)',
+      border: `1px solid ${active ? 'var(--command)' : 'var(--border)'}`,
     }}>{children}</button>
   )
 }

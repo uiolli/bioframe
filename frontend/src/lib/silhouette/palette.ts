@@ -1,4 +1,4 @@
-/** Colori della figura. Rosso, ambra e blu sono riservati a endo, meso ed ecto. */
+/** Colori della figura: grigi, più un turchese per il confronto che non si usa altrove. */
 export const SILHOUETTE_COLORS = {
   skinLight: '#cfcfde',
   skinDark: '#9090a8',

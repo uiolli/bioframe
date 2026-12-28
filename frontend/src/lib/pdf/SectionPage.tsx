@@ -8,7 +8,6 @@ interface MetricDef {
   label: string
   value: string
   delta?: string
-  deltaPositive?: boolean | null  // true=verde, false=rosso, null=grigio
 }
 
 interface TableCol { header: string; key: string }
@@ -56,7 +55,7 @@ export default function SectionPage({
             <View key={i} style={S.metricCard}>
               <Text style={S.metricVal}>{m.value}</Text>
               {m.delta ? (
-                <Text style={[S.metricDelta, { color: m.deltaPositive === true ? '#2a8a2a' : m.deltaPositive === false ? '#c03030' : '#888888' }]}>
+                <Text style={S.metricDelta}>
                   {m.delta}
                 </Text>
               ) : null}

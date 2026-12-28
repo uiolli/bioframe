@@ -67,6 +67,8 @@ All measurement domains follow the same REST shape mounted under `/api/athletes/
 
 **Derived values are always recomputed by the backend on write** — never passed in by the client. The `NewX` types in `shared/types.ts` (e.g., `NewSomatotypeMeasurement`) explicitly omit those fields.
 
+`POST /:athleteId/session` (`routes/session.ts`) saves one measuring session: shared date, height and weight plus optional parts, all or nothing in a transaction. It reuses the schema and `insertX` function exported by each domain router; without a somatotype, height and weight go to body composition.
+
 The one exception is the 4-part body composition (`calculations/composition.ts`): it depends on the athlete's current sex, so the somatotype route computes it on every read and returns it as `composition` / `composition_missing`. It is not stored.
 
 `null` fields in a request body are dropped in `app.ts` before validation, so edit forms can send back a row as read.
@@ -81,10 +83,13 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 
 ### Frontend structure (`frontend/src/`)
 
-- `App.tsx` — React Router routes; athlete profile at `/athletes/:id` with nested section routes
+- `App.tsx` — React Router routes; athlete profile at `/athletes/:id` (summary) with nested `body/*`, `performance/*`, `wellness`, `report`
+- `lib/nav.ts` — navigation tree and redirects from the old addresses
 - `api/client.ts` — typed `api` object with methods for every domain, wrapping `fetch`. Paths are relative: Vite proxies `/api` to port 3001 in development, Express serves both in production
 - `pages/sections/<Domain>Page.tsx` — one page per measurement domain: form (create/edit), history list, chart
-- `components/` — shared UI: `SectionTabs`, `SubTabs`, `TrendChart`, `MeasurementHistory`, `AthleteCard`
+- `components/` — shared UI: `AthleteNav`, `SubTabs`, `StatTile`, `TrendGrid` (one chart per measure), `TrendChart` (several series, same unit), `MeasurementHistory`, `NewSessionDialog`
+- `lib/summary.ts` (summary tiles, changes, missing data) and `lib/session.ts` (new-session form → payload) are pure and tested
+- Colors have one meaning each: amber `--command` for commands and selection, red `--danger` for errors and deletion (`index.css`); muscle/meso, fat/endo, bone/ecto in `lib/palette.ts`; print tones in `lib/pdf/pdfStyles.ts`. Any other single measure is drawn in grey
 - `lib/` — SVG-based visual components: `SomatochartSports`
 - `lib/silhouette/` — measurement-driven figure: `measures.ts` (matching by date, estimates, comparison) and `geometry.ts` (SVG paths, zoom boxes) are pure and tested; rendered by `components/SilhouettePanel` (screen) and `lib/pdf/SilhouettePdf` (PDF)
 
@@ -97,7 +102,7 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 5. Register the router in `app.ts`
 6. Add API methods to `api/client.ts`
 7. Add `<Domain>Page.tsx` in `frontend/src/pages/sections/`
-8. Add the route in `App.tsx`
+8. Add the route in `App.tsx` and the entry in `lib/nav.ts`
 
 ### Testing
 

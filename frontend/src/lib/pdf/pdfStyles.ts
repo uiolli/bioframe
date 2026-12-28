@@ -2,15 +2,17 @@ import { StyleSheet } from '@react-pdf/renderer'
 
 export const C = {
   dark:  '#1a1a2e',
-  muted: '#888888',
+  muted: '#6b6b7a',
   border: '#e0e0e8',
   bg:    '#f4f4f8',
-  endo:  '#e05252',
-  meso:  '#f0b040',
-  ecto:  '#4a8fdd',
-  green: '#2a8a2a',
-  red:   '#c03030',
+  // Stessi significati dell'app (lib/palette.ts), in tonalità leggibili sul bianco
+  endo:  '#d9540f',
+  meso:  '#2272c3',
+  ecto:  '#00876d',
 }
+
+/** Fasce ordinate (BMI, VO2max): una sola tinta, dalla più chiara alla più scura. */
+export const PRINT_LEVELS = ['#e0e0e8', '#c4c4d0', '#a4a4b4', '#82829a', '#5c5c74', '#1a1a2e']
 
 export const S = StyleSheet.create({
   page: {

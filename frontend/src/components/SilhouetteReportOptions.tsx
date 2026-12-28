@@ -76,7 +76,7 @@ export default function SilhouetteReportOptions({ somatotypes, anthropometry, se
           return (
             <label key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.55 : 1 }}>
               <input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggle(d.key)}
-                style={{ width: 14, height: 14, accentColor: 'var(--accent-meso)' }} />
+                style={{ width: 14, height: 14, accentColor: 'var(--command)' }} />
               {d.label}
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{info}</span>
             </label>

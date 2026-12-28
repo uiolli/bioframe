@@ -80,13 +80,6 @@ function deltaStr(prev: number | undefined, curr: number | undefined, digits = 1
   return `${d > 0 ? '+' : ''}${d.toFixed(digits)}`
 }
 
-function deltaPos(prev: number | undefined, curr: number | undefined, higherBetter = true): boolean | null {
-  if (prev == null || curr == null) return null
-  const d = curr - prev
-  if (Math.abs(d) < 0.001) return null
-  return higherBetter ? d > 0 : d < 0
-}
-
 type TrendArrow = 'up' | 'down' | 'stable'
 
 function trendArrow(prev: number | undefined, curr: number | undefined, higherBetter = true): TrendArrow {
@@ -119,9 +112,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Somatotipo" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.somatotype.intro}
         metrics={[
-          { label: 'Endomorfia', value: String(last.endo), delta: deltaStr(prev?.endo, last.endo), deltaPositive: deltaPos(prev?.endo, last.endo, false) },
-          { label: 'Mesomorfia', value: String(last.meso), delta: deltaStr(prev?.meso, last.meso), deltaPositive: deltaPos(prev?.meso, last.meso, true) },
-          { label: 'Ectomorfia', value: String(last.ecto), delta: deltaStr(prev?.ecto, last.ecto), deltaPositive: null },
+          { label: 'Endomorfia', value: String(last.endo), delta: deltaStr(prev?.endo, last.endo) },
+          { label: 'Mesomorfia', value: String(last.meso), delta: deltaStr(prev?.meso, last.meso) },
+          { label: 'Ectomorfia', value: String(last.ecto), delta: deltaStr(prev?.ecto, last.ecto) },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), Endo: String(m.endo), Meso: String(m.meso), Ecto: String(m.ecto), Categoria: m.category }))}
         tableCols={[
@@ -168,8 +161,8 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.composition.intro}
         metrics={[
-          { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: deltaStr(p?.fat_pct, c.fat_pct).replace('.', ','), deltaPositive: deltaPos(p?.fat_pct, c.fat_pct, false) },
-          { label: 'Muscolo', value: `${num(c.muscle_kg)} kg`, delta: deltaStr(p?.muscle_kg, c.muscle_kg).replace('.', ','), deltaPositive: deltaPos(p?.muscle_kg, c.muscle_kg) },
+          { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: deltaStr(p?.fat_pct, c.fat_pct).replace('.', ',') },
+          { label: 'Muscolo', value: `${num(c.muscle_kg)} kg`, delta: deltaStr(p?.muscle_kg, c.muscle_kg).replace('.', ',') },
           { label: 'Ossa', value: `${num(c.bone_kg)} kg` },
         ]}
         tableData={composed.map(m => ({
@@ -197,9 +190,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.bodyComposition.intro}
         metrics={[
-          { label: 'BMI', value: last.bmi.toFixed(1), delta: deltaStr(prev?.bmi, last.bmi), deltaPositive: deltaPos(prev?.bmi, last.bmi, false) },
-          { label: 'Grasso corporeo', value: `${last.body_fat_pct.toFixed(1)}%`, delta: deltaStr(prev?.body_fat_pct, last.body_fat_pct), deltaPositive: deltaPos(prev?.body_fat_pct, last.body_fat_pct, false) },
-          { label: 'Massa magra', value: `${last.lean_mass_kg.toFixed(1)} kg`, delta: deltaStr(prev?.lean_mass_kg, last.lean_mass_kg), deltaPositive: deltaPos(prev?.lean_mass_kg, last.lean_mass_kg) },
+          { label: 'BMI', value: last.bmi.toFixed(1), delta: deltaStr(prev?.bmi, last.bmi) },
+          { label: 'Grasso corporeo', value: `${last.body_fat_pct.toFixed(1)}%`, delta: deltaStr(prev?.body_fat_pct, last.body_fat_pct) },
+          { label: 'Massa magra', value: `${last.lean_mass_kg.toFixed(1)} kg`, delta: deltaStr(prev?.lean_mass_kg, last.lean_mass_kg) },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), BMI: m.bmi.toFixed(1), 'Grasso %': m.body_fat_pct.toFixed(1), 'Massa magra': `${m.lean_mass_kg.toFixed(1)} kg`, Peso: `${m.weight_kg} kg` }))}
         tableCols={[
@@ -257,9 +250,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Forza Massimale" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.strength.intro}
         metrics={[
-          { label: 'Squat 1RM', value: last.squat_1rm_kg ? `${last.squat_1rm_kg} kg` : '-', delta: deltaStr(prev?.squat_1rm_kg, last.squat_1rm_kg, 0), deltaPositive: deltaPos(prev?.squat_1rm_kg, last.squat_1rm_kg) },
-          { label: 'Panca 1RM', value: last.bench_1rm_kg ? `${last.bench_1rm_kg} kg` : '-', delta: deltaStr(prev?.bench_1rm_kg, last.bench_1rm_kg, 0), deltaPositive: deltaPos(prev?.bench_1rm_kg, last.bench_1rm_kg) },
-          { label: 'Stacco 1RM', value: last.deadlift_1rm_kg ? `${last.deadlift_1rm_kg} kg` : '-', delta: deltaStr(prev?.deadlift_1rm_kg, last.deadlift_1rm_kg, 0), deltaPositive: deltaPos(prev?.deadlift_1rm_kg, last.deadlift_1rm_kg) },
+          { label: 'Squat 1RM', value: last.squat_1rm_kg ? `${last.squat_1rm_kg} kg` : '-', delta: deltaStr(prev?.squat_1rm_kg, last.squat_1rm_kg, 0) },
+          { label: 'Panca 1RM', value: last.bench_1rm_kg ? `${last.bench_1rm_kg} kg` : '-', delta: deltaStr(prev?.bench_1rm_kg, last.bench_1rm_kg, 0) },
+          { label: 'Stacco 1RM', value: last.deadlift_1rm_kg ? `${last.deadlift_1rm_kg} kg` : '-', delta: deltaStr(prev?.deadlift_1rm_kg, last.deadlift_1rm_kg, 0) },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), Squat: m.squat_1rm_kg ? `${m.squat_1rm_kg} kg` : '-', Panca: m.bench_1rm_kg ? `${m.bench_1rm_kg} kg` : '-', Stacco: m.deadlift_1rm_kg ? `${m.deadlift_1rm_kg} kg` : '-', BW: `${m.body_weight_kg} kg` }))}
         tableCols={[
@@ -290,9 +283,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Resistenza Aerobica" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.endurance.intro}
         metrics={[
-          { label: 'VO2max', value: String(last.vo2max), delta: deltaStr(prev?.vo2max, last.vo2max), deltaPositive: deltaPos(prev?.vo2max, last.vo2max) },
-          { label: 'FC riposo', value: last.resting_hr ? `${last.resting_hr} bpm` : '-', delta: deltaStr(prev?.resting_hr, last.resting_hr, 0), deltaPositive: deltaPos(prev?.resting_hr, last.resting_hr, false) },
-          { label: 'Soglia anaerobica', value: last.anaerobic_threshold_hr ? `${last.anaerobic_threshold_hr} bpm` : '-', delta: '', deltaPositive: null },
+          { label: 'VO2max', value: String(last.vo2max), delta: deltaStr(prev?.vo2max, last.vo2max) },
+          { label: 'FC riposo', value: last.resting_hr ? `${last.resting_hr} bpm` : '-', delta: deltaStr(prev?.resting_hr, last.resting_hr, 0) },
+          { label: 'Soglia anaerobica', value: last.anaerobic_threshold_hr ? `${last.anaerobic_threshold_hr} bpm` : '-', delta: '' },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), Test: m.test_type, Valore: String(m.test_value), VO2max: String(m.vo2max), 'FC rip.': m.resting_hr ? String(m.resting_hr) : '-' }))}
         tableCols={[
@@ -323,9 +316,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Flessibilita" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.flexibility.intro}
         metrics={[
-          { label: 'Sit & Reach', value: last.sit_reach_cm != null ? `${last.sit_reach_cm} cm` : '-', delta: deltaStr(prev?.sit_reach_cm, last.sit_reach_cm), deltaPositive: deltaPos(prev?.sit_reach_cm, last.sit_reach_cm) },
-          { label: 'Deep Squat FMS', value: last.deep_squat_score != null ? `${last.deep_squat_score}/3` : '-', delta: '', deltaPositive: null },
-          { label: 'SLR', value: last.straight_leg_raise_deg != null ? `${last.straight_leg_raise_deg} gradi` : '-', delta: '', deltaPositive: null },
+          { label: 'Sit & Reach', value: last.sit_reach_cm != null ? `${last.sit_reach_cm} cm` : '-', delta: deltaStr(prev?.sit_reach_cm, last.sit_reach_cm) },
+          { label: 'Deep Squat FMS', value: last.deep_squat_score != null ? `${last.deep_squat_score}/3` : '-', delta: '' },
+          { label: 'SLR', value: last.straight_leg_raise_deg != null ? `${last.straight_leg_raise_deg} gradi` : '-', delta: '' },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), 'Sit&Reach': m.sit_reach_cm != null ? `${m.sit_reach_cm} cm` : '-', 'Deep Squat': m.deep_squat_score != null ? `${m.deep_squat_score}/3` : '-', SLR: m.straight_leg_raise_deg != null ? `${m.straight_leg_raise_deg} grad.` : '-' }))}
         tableCols={[
@@ -354,9 +347,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Velocita e Potenza" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.speed.intro}
         metrics={[
-          { label: '10m sprint', value: last.sprint_10m_s != null ? `${last.sprint_10m_s}s` : '-', delta: deltaStr(prev?.sprint_10m_s, last.sprint_10m_s), deltaPositive: deltaPos(prev?.sprint_10m_s, last.sprint_10m_s, false) },
-          { label: 'Salto verticale', value: last.vertical_jump_cm != null ? `${last.vertical_jump_cm} cm` : '-', delta: deltaStr(prev?.vertical_jump_cm, last.vertical_jump_cm), deltaPositive: deltaPos(prev?.vertical_jump_cm, last.vertical_jump_cm) },
-          { label: 'Potenza stimata', value: last.watts_estimated != null ? `${last.watts_estimated} W` : '-', delta: '', deltaPositive: null },
+          { label: '10m sprint', value: last.sprint_10m_s != null ? `${last.sprint_10m_s}s` : '-', delta: deltaStr(prev?.sprint_10m_s, last.sprint_10m_s) },
+          { label: 'Salto verticale', value: last.vertical_jump_cm != null ? `${last.vertical_jump_cm} cm` : '-', delta: deltaStr(prev?.vertical_jump_cm, last.vertical_jump_cm) },
+          { label: 'Potenza stimata', value: last.watts_estimated != null ? `${last.watts_estimated} W` : '-', delta: '' },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), '10m': m.sprint_10m_s != null ? `${m.sprint_10m_s}s` : '-', '30m': m.sprint_30m_s != null ? `${m.sprint_30m_s}s` : '-', 'Salto vert.': m.vertical_jump_cm != null ? `${m.vertical_jump_cm} cm` : '-' }))}
         tableCols={[
@@ -385,9 +378,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Running" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.running.intro}
         metrics={[
-          { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: deltaTimeStr(prev?.dist_5000m_s, last.dist_5000m_s), deltaPositive: deltaPos(prev?.dist_5000m_s, last.dist_5000m_s, false) },
-          { label: '10 km', value: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-', delta: deltaTimeStr(prev?.dist_10km_s, last.dist_10km_s), deltaPositive: deltaPos(prev?.dist_10km_s, last.dist_10km_s, false) },
-          { label: 'Mezza maratona', value: last.dist_half_s != null ? fmtTime(last.dist_half_s) : '-', delta: deltaTimeStr(prev?.dist_half_s, last.dist_half_s), deltaPositive: deltaPos(prev?.dist_half_s, last.dist_half_s, false) },
+          { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: deltaTimeStr(prev?.dist_5000m_s, last.dist_5000m_s) },
+          { label: '10 km', value: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-', delta: deltaTimeStr(prev?.dist_10km_s, last.dist_10km_s) },
+          { label: 'Mezza maratona', value: last.dist_half_s != null ? fmtTime(last.dist_half_s) : '-', delta: deltaTimeStr(prev?.dist_half_s, last.dist_half_s) },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), '5 km': fmtTime(m.dist_5000m_s), '10 km': fmtTime(m.dist_10km_s), Mezza: fmtTime(m.dist_half_s), Maratona: fmtTime(m.dist_marathon_s) }))}
         tableCols={[
@@ -416,9 +409,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Antropometria" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.anthropometry.intro}
         metrics={[
-          { label: 'Vita', value: last.waist_cm != null ? `${last.waist_cm} cm` : '-', delta: deltaStr(prev?.waist_cm, last.waist_cm), deltaPositive: deltaPos(prev?.waist_cm, last.waist_cm, false) },
-          { label: 'Fianchi', value: last.hips_cm != null ? `${last.hips_cm} cm` : '-', delta: '', deltaPositive: null },
-          { label: 'Braccio', value: last.arm_cm != null ? `${last.arm_cm} cm` : '-', delta: deltaStr(prev?.arm_cm, last.arm_cm), deltaPositive: deltaPos(prev?.arm_cm, last.arm_cm) },
+          { label: 'Vita', value: last.waist_cm != null ? `${last.waist_cm} cm` : '-', delta: deltaStr(prev?.waist_cm, last.waist_cm) },
+          { label: 'Fianchi', value: last.hips_cm != null ? `${last.hips_cm} cm` : '-', delta: '' },
+          { label: 'Braccio', value: last.arm_cm != null ? `${last.arm_cm} cm` : '-', delta: deltaStr(prev?.arm_cm, last.arm_cm) },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), Spalle: m.shoulders_cm != null ? `${m.shoulders_cm} cm` : '-', Torace: m.chest_cm != null ? `${m.chest_cm} cm` : '-', Vita: m.waist_cm != null ? `${m.waist_cm} cm` : '-', Fianchi: m.hips_cm != null ? `${m.hips_cm} cm` : '-', Braccio: m.arm_cm != null ? `${m.arm_cm} cm` : '-', Coscia: m.thigh_cm != null ? `${m.thigh_cm} cm` : '-' }))}
         tableCols={[
@@ -449,9 +442,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="Wellness" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.wellness.intro}
         metrics={[
-          { label: 'HRV', value: last.hrv_ms != null ? `${last.hrv_ms} ms` : '-', delta: deltaStr(prev?.hrv_ms, last.hrv_ms, 0), deltaPositive: deltaPos(prev?.hrv_ms, last.hrv_ms) },
-          { label: 'Prontezza', value: last.readiness_score != null ? `${last.readiness_score}/10` : '-', delta: '', deltaPositive: null },
-          { label: 'Qualita sonno', value: last.sleep_quality != null ? `${last.sleep_quality}/5` : '-', delta: '', deltaPositive: null },
+          { label: 'HRV', value: last.hrv_ms != null ? `${last.hrv_ms} ms` : '-', delta: deltaStr(prev?.hrv_ms, last.hrv_ms, 0) },
+          { label: 'Prontezza', value: last.readiness_score != null ? `${last.readiness_score}/10` : '-', delta: '' },
+          { label: 'Qualita sonno', value: last.sleep_quality != null ? `${last.sleep_quality}/5` : '-', delta: '' },
         ]}
         tableData={ms.map(m => ({ Data: fmtDate(m.date), HRV: m.hrv_ms != null ? `${m.hrv_ms} ms` : '-', Prontezza: m.readiness_score != null ? `${m.readiness_score}/10` : '-', Sonno: m.sleep_quality != null ? `${m.sleep_quality}/5` : '-', RPE: m.rpe != null ? String(m.rpe) : '-' }))}
         tableCols={[
@@ -483,13 +476,13 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         title="StrongFirst" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.strongfirst.intro}
         metrics={lastSfg1 ? [
-          { label: 'Kettlebell', value: `${lastSfg1.kb_weight_kg ?? '?'} kg`, delta: '', deltaPositive: null },
-          { label: 'SFG1', value: lastSfg1.overall_pass ? 'SUPERATO' : 'Non superato', delta: '', deltaPositive: lastSfg1.overall_pass ? true : false },
-          { label: 'Snatch', value: lastSfg1.snatch_pass ? 'OK' : '-', delta: '', deltaPositive: null },
+          { label: 'Kettlebell', value: `${lastSfg1.kb_weight_kg ?? '?'} kg`, delta: '' },
+          { label: 'SFG1', value: lastSfg1.overall_pass ? 'SUPERATO' : 'Non superato', delta: '' },
+          { label: 'Snatch', value: lastSfg1.snatch_pass ? 'OK' : '-', delta: '' },
         ] : [
-          { label: 'Sessioni S&S', value: String(data.strongfirst.ss.length), delta: '', deltaPositive: null },
-          { label: 'Sessioni ETK', value: String(data.strongfirst.etk.length), delta: '', deltaPositive: null },
-          { label: 'Sessioni PM', value: String(data.strongfirst.pm.length), delta: '', deltaPositive: null },
+          { label: 'Sessioni S&S', value: String(data.strongfirst.ss.length), delta: '' },
+          { label: 'Sessioni ETK', value: String(data.strongfirst.etk.length), delta: '' },
+          { label: 'Sessioni PM', value: String(data.strongfirst.pm.length), delta: '' },
         ]}
         tableData={data.strongfirst.sfg1.map(m => ({ Data: fmtDate(m.date), KB: `${m.kb_weight_kg ?? '?'} kg`, SFG1: m.overall_pass ? 'PASS' : 'FAIL', Snatch: m.snatch_pass ? 'si' : 'no', TGU: m.tgu_pass ? 'si' : 'no' }))}
         tableCols={[

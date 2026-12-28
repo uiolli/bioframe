@@ -6,7 +6,7 @@ import path from 'path'
 import { initDb } from '../src/db/schema'
 
 describe('migrazione di un database esistente', () => {
-  it('aggiunge le misure nuove al somatotipo senza perdere i dati', () => {
+  it('aggiunge le misure nuove a somatotipo e circonferenze senza perdere i dati', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bioframe-'))
     const file = path.join(dir, 'old.db')
     try {
@@ -16,13 +16,17 @@ describe('migrazione di un database esistente', () => {
         CREATE TABLE somatotype_measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
           date TEXT NOT NULL, height_cm REAL, weight_kg REAL, triceps_mm REAL, subscapular_mm REAL, suprailiac_mm REAL, calf_mm REAL,
           humerus_cm REAL, femur_cm REAL, arm_circ_cm REAL, calf_circ_cm REAL, endo REAL, meso REAL, ecto REAL, category TEXT, notes TEXT);
+        CREATE TABLE anthropometry_measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE, date TEXT NOT NULL, waist_cm REAL);
         INSERT INTO athletes (name) VALUES ('Storico');
+        INSERT INTO anthropometry_measurements (athlete_id, date, waist_cm) VALUES (1, '2025-01-01', 80);
         INSERT INTO somatotype_measurements (athlete_id, date, height_cm) VALUES (1, '2025-01-01', 180);`)
       old.close()
       initDb(file).close()
       const db = initDb(file) // una seconda apertura non deve dare errori
       expect(db.prepare('SELECT height_cm, wrist_cm, abdominal_mm, thigh_mm FROM somatotype_measurements').all())
         .toEqual([{ height_cm: 180, wrist_cm: null, abdominal_mm: null, thigh_mm: null }])
+      expect(db.prepare('SELECT waist_cm, calf_cm, wrist_cm FROM anthropometry_measurements').all())
+        .toEqual([{ waist_cm: 80, calf_cm: null, wrist_cm: null }])
       db.close()
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
