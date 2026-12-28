@@ -337,9 +337,10 @@ export default function ReportDocument({ data }: { data: ReportData }) {
           { label: 'Fianchi', value: last.hips_cm != null ? `${last.hips_cm} cm` : '-', delta: '', deltaPositive: null },
           { label: 'Braccio', value: last.arm_cm != null ? `${last.arm_cm} cm` : '-', delta: deltaStr(prev?.arm_cm, last.arm_cm), deltaPositive: deltaPos(prev?.arm_cm, last.arm_cm) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), Vita: m.waist_cm != null ? `${m.waist_cm} cm` : '-', Fianchi: m.hips_cm != null ? `${m.hips_cm} cm` : '-', Braccio: m.arm_cm != null ? `${m.arm_cm} cm` : '-', Coscia: m.thigh_cm != null ? `${m.thigh_cm} cm` : '-' }))}
+        tableData={ms.map(m => ({ Data: fmtDate(m.date), Spalle: m.shoulders_cm != null ? `${m.shoulders_cm} cm` : '-', Torace: m.chest_cm != null ? `${m.chest_cm} cm` : '-', Vita: m.waist_cm != null ? `${m.waist_cm} cm` : '-', Fianchi: m.hips_cm != null ? `${m.hips_cm} cm` : '-', Braccio: m.arm_cm != null ? `${m.arm_cm} cm` : '-', Coscia: m.thigh_cm != null ? `${m.thigh_cm} cm` : '-' }))}
         tableCols={[
-          { header: 'Data', key: 'Data' }, { header: 'Vita', key: 'Vita' },
+          { header: 'Data', key: 'Data' }, { header: 'Spalle', key: 'Spalle' },
+          { header: 'Torace', key: 'Torace' }, { header: 'Vita', key: 'Vita' },
           { header: 'Fianchi', key: 'Fianchi' }, { header: 'Braccio', key: 'Braccio' },
           { header: 'Coscia', key: 'Coscia' },
         ]}

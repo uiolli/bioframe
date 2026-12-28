@@ -120,9 +120,9 @@ const START = '2025-05-01'
   })
 
   // Antropometria
-  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?)')
+  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,shoulders_cm,chest_cm,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
-    an.run(id, d, tv(95, 87, i, 8, 0.6), tv(108, 103, i, 8, 0.5), tv(39.5, 40.5, i, 8, 0.3), tv(63, 60, i, 8, 0.5))
+    an.run(id, d, tv(126, 128, i, 8, 0.3), tv(110, 107, i, 8, 0.4), tv(95, 87, i, 8, 0.6), tv(108, 103, i, 8, 0.5), tv(39.5, 40.5, i, 8, 0.3), tv(63, 60, i, 8, 0.5))
   })
 
   // Wellness
@@ -209,9 +209,9 @@ const START = '2025-05-01'
     spd.run(id, d, tv(1.75, 1.70, i, 7, 0.02), tv(4.05, 3.90, i, 7, 0.04), tv(8.45, 8.15, i, 7, 0.06), tv(36, 40, i, 7, 1))
   })
 
-  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?)')
+  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,shoulders_cm,chest_cm,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
-    an.run(id, d, tv(66, 63, i, 8, 0.4), tv(90, 88, i, 8, 0.4), tv(26, 26.5, i, 8, 0.2), tv(52, 51, i, 8, 0.4))
+    an.run(id, d, tv(96, 96.5, i, 8, 0.3), tv(83, 82, i, 8, 0.4), tv(66, 63, i, 8, 0.4), tv(90, 88, i, 8, 0.4), tv(26, 26.5, i, 8, 0.2), tv(52, 51, i, 8, 0.4))
   })
 
   const we = db.prepare('INSERT INTO wellness_measurements (athlete_id,date,hrv_ms,sleep_quality,rpe,fatigue_score,readiness_score) VALUES (?,?,?,?,?,?,?)')
@@ -286,9 +286,9 @@ const START = '2025-05-01'
     spd.run(id, d, tv(1.74, 1.70, i, 7, 0.02), tv(4.10, 3.95, i, 7, 0.04), tv(50, 54, i, 7, 1))
   })
 
-  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?)')
+  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,shoulders_cm,chest_cm,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
-    an.run(id, d, tv(83, 84, i, 8, 0.4), tv(97, 98, i, 8, 0.3), tv(36, 37.5, i, 8, 0.2), tv(58, 59.5, i, 8, 0.4))
+    an.run(id, d, tv(118, 120.5, i, 8, 0.3), tv(102, 104, i, 8, 0.4), tv(83, 84, i, 8, 0.4), tv(97, 98, i, 8, 0.3), tv(36, 37.5, i, 8, 0.2), tv(58, 59.5, i, 8, 0.4))
   })
 
   const we = db.prepare('INSERT INTO wellness_measurements (athlete_id,date,hrv_ms,sleep_quality,rpe,fatigue_score,readiness_score) VALUES (?,?,?,?,?,?,?)')
@@ -392,9 +392,9 @@ const START = '2025-05-01'
     spd.run(id, d, tv(1.72, 1.67, i, 7, 0.02), tv(4.00, 3.83, i, 7, 0.04), tv(8.30, 8.00, i, 7, 0.06), tv(52, 58, i, 7, 1.5), tv(195, 210, i, 7, 3))
   })
 
-  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?)')
+  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,shoulders_cm,chest_cm,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
-    an.run(id, d, tv(69, 67, i, 8, 0.4), tv(93, 91, i, 8, 0.4), tv(27.5, 28, i, 8, 0.2), tv(55, 54, i, 8, 0.4))
+    an.run(id, d, tv(101, 101.5, i, 8, 0.3), tv(87, 86, i, 8, 0.4), tv(69, 67, i, 8, 0.4), tv(93, 91, i, 8, 0.4), tv(27.5, 28, i, 8, 0.2), tv(55, 54, i, 8, 0.4))
   })
 
   const we = db.prepare('INSERT INTO wellness_measurements (athlete_id,date,hrv_ms,sleep_quality,rpe,fatigue_score,readiness_score) VALUES (?,?,?,?,?,?,?)')
@@ -469,9 +469,9 @@ const START = '2025-05-01'
     spd.run(id, d, tv(1.73, 1.67, i, 8, 0.02), tv(3.98, 3.80, i, 8, 0.04), tv(7.95, 7.60, i, 8, 0.06), tv(11.8, 11.2, i, 8, 0.1), tv(55, 62, i, 8, 1.5), tv(210, 228, i, 8, 3))
   })
 
-  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?)')
+  const an = db.prepare('INSERT INTO anthropometry_measurements (athlete_id,date,shoulders_cm,chest_cm,waist_cm,hips_cm,arm_cm,thigh_cm) VALUES (?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
-    an.run(id, d, tv(76, 79, i, 8, 0.4), tv(94, 97, i, 8, 0.4), tv(30.5, 33, i, 8, 0.3), tv(54, 57, i, 8, 0.5))
+    an.run(id, d, tv(109, 113, i, 8, 0.3), tv(92, 96, i, 8, 0.4), tv(76, 79, i, 8, 0.4), tv(94, 97, i, 8, 0.4), tv(30.5, 33, i, 8, 0.3), tv(54, 57, i, 8, 0.5))
   })
 
   const we = db.prepare('INSERT INTO wellness_measurements (athlete_id,date,hrv_ms,sleep_quality,rpe,fatigue_score,readiness_score) VALUES (?,?,?,?,?,?,?)')

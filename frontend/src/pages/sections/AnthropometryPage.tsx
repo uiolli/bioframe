@@ -12,6 +12,8 @@ type View = 'insert' | 'history' | 'charts'
 const EMPTY: NewAnthropometryMeasurement = { date: new Date().toISOString().split('T')[0] }
 
 const COLS: Column<AnthropometryMeasurement>[] = [
+  { key: 'shoulders_cm', label: 'Spalle', format: v => `${v} cm` },
+  { key: 'chest_cm', label: 'Torace', format: v => `${v} cm` },
   { key: 'waist_cm', label: 'Vita', format: v => `${v} cm` },
   { key: 'hips_cm', label: 'Fianchi', format: v => `${v} cm` },
   { key: 'arm_cm', label: 'Braccio', format: v => `${v} cm` },
@@ -47,7 +49,7 @@ export default function AnthropometryPage() {
   }
 
   function startEdit(m: AnthropometryMeasurement) {
-    setForm({ date: m.date, waist_cm: m.waist_cm, hips_cm: m.hips_cm, arm_cm: m.arm_cm, thigh_cm: m.thigh_cm, humerus_diam_cm: m.humerus_diam_cm, femur_diam_cm: m.femur_diam_cm, arm_length_cm: m.arm_length_cm, leg_length_cm: m.leg_length_cm, notes: m.notes })
+    setForm({ date: m.date, shoulders_cm: m.shoulders_cm, chest_cm: m.chest_cm, waist_cm: m.waist_cm, hips_cm: m.hips_cm, arm_cm: m.arm_cm, thigh_cm: m.thigh_cm, humerus_diam_cm: m.humerus_diam_cm, femur_diam_cm: m.femur_diam_cm, arm_length_cm: m.arm_length_cm, leg_length_cm: m.leg_length_cm, notes: m.notes })
     setEditId(m.id); setView('insert')
   }
 
@@ -74,6 +76,8 @@ export default function AnthropometryPage() {
             <div className="form-section-title">Circonferenze (cm)</div>
             <div className="form-grid">
               <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
+              {numField('Spalle', 'shoulders_cm')}
+              {numField('Torace', 'chest_cm')}
               {numField('Vita', 'waist_cm')}
               {numField('Fianchi', 'hips_cm')}
               {numField('Braccio', 'arm_cm')}
@@ -105,6 +109,8 @@ export default function AnthropometryPage() {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
         <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
+          { label: 'Spalle (cm)', data: trendData(measurements, m => m.shoulders_cm), color: '#ab6be0' },
+          { label: 'Torace (cm)', data: trendData(measurements, m => m.chest_cm), color: '#50c860' },
           { label: 'Vita (cm)', data: trendData(measurements, m => m.waist_cm), color: '#26c6da' },
           { label: 'Fianchi (cm)', data: trendData(measurements, m => m.hips_cm), color: '#f0b040' },
           { label: 'Braccio (cm)', data: trendData(measurements, m => m.arm_cm), color: '#4a8fdd' },

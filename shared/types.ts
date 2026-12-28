@@ -129,6 +129,8 @@ export interface AnthropometryMeasurement {
   id: number
   athlete_id: number
   date: string
+  shoulders_cm?: number   // circonferenza spalle, sui deltoidi
+  chest_cm?: number       // circonferenza torace
   waist_cm?: number
   hips_cm?: number
   arm_cm?: number

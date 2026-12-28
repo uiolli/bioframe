@@ -4,6 +4,8 @@ import type Database from 'better-sqlite3'
 
 const schema = z.object({
   date: z.string(),
+  shoulders_cm: z.number().positive().optional(),
+  chest_cm: z.number().positive().optional(),
   waist_cm: z.number().positive().optional(),
   hips_cm: z.number().positive().optional(),
   arm_cm: z.number().positive().optional(),
@@ -30,10 +32,11 @@ export default function anthropometryRouter(db: Database.Database): Router {
     const d = parse.data
     const result = db.prepare(`
       INSERT INTO anthropometry_measurements
-        (athlete_id, date, waist_cm, hips_cm, arm_cm, thigh_cm,
+        (athlete_id, date, shoulders_cm, chest_cm, waist_cm, hips_cm, arm_cm, thigh_cm,
          humerus_diam_cm, femur_diam_cm, arm_length_cm, leg_length_cm, notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(req.params.athleteId, d.date,
+      d.shoulders_cm ?? null, d.chest_cm ?? null,
       d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null,
       d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null,
       d.arm_length_cm ?? null, d.leg_length_cm ?? null, d.notes ?? null)
@@ -46,10 +49,11 @@ export default function anthropometryRouter(db: Database.Database): Router {
     const d = parse.data
     const result = db.prepare(`
       UPDATE anthropometry_measurements SET
-        date=?, waist_cm=?, hips_cm=?, arm_cm=?, thigh_cm=?,
+        date=?, shoulders_cm=?, chest_cm=?, waist_cm=?, hips_cm=?, arm_cm=?, thigh_cm=?,
         humerus_diam_cm=?, femur_diam_cm=?, arm_length_cm=?, leg_length_cm=?, notes=?
       WHERE id=? AND athlete_id=?
     `).run(d.date,
+      d.shoulders_cm ?? null, d.chest_cm ?? null,
       d.waist_cm ?? null, d.hips_cm ?? null, d.arm_cm ?? null, d.thigh_cm ?? null,
       d.humerus_diam_cm ?? null, d.femur_diam_cm ?? null,
       d.arm_length_cm ?? null, d.leg_length_cm ?? null, d.notes ?? null,

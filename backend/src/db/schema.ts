@@ -92,6 +92,7 @@ const SCHEMA_SQL = `
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     athlete_id      INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
     date            TEXT NOT NULL,
+    shoulders_cm    REAL, chest_cm        REAL,
     waist_cm        REAL, hips_cm         REAL,
     arm_cm          REAL, thigh_cm        REAL,
     humerus_diam_cm REAL, femur_diam_cm   REAL,
@@ -190,6 +191,9 @@ export function initDb(dbPath?: string): Database.Database {
     ['thomas_test_score', 'INTEGER'], ['lunge_test_cm', 'REAL'], ['deep_squat_score', 'INTEGER'],
   ] as [string, string][]) {
     try { db.exec(`ALTER TABLE flexibility_measurements ADD COLUMN ${col} ${type}`) } catch {}
+  }
+  for (const col of ['shoulders_cm', 'chest_cm']) {
+    try { db.exec(`ALTER TABLE anthropometry_measurements ADD COLUMN ${col} REAL`) } catch {}
   }
   return db
 }

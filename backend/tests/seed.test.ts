@@ -18,6 +18,13 @@ describe('seedDemo', () => {
     for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) expect(row[k]).toBe(row.total)
   })
 
+  it('fills shoulders and chest for all demo athletes', () => {
+    const db = initDb(':memory:')
+    seedDemo(db)
+    const row = db.prepare('SELECT COUNT(*) AS n, COUNT(shoulders_cm) AS s, COUNT(chest_cm) AS c FROM anthropometry_measurements').get()
+    expect(row).toEqual({ n: 40, s: 40, c: 40 })
+  })
+
   it('refuses to touch a database that already has athletes', () => {
     const db = initDb(':memory:')
     db.prepare('INSERT INTO athletes (name) VALUES (?)').run('Atleta reale')

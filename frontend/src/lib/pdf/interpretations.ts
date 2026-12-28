@@ -151,6 +151,8 @@ export const interpret = {
     if (ms.length === 0) return 'Nessuna misurazione disponibile.'
     const last = ms[0]
     const parts: string[] = []
+    if (last.shoulders_cm != null) parts.push(`Spalle: ${last.shoulders_cm} cm`)
+    if (last.chest_cm != null) parts.push(`Torace: ${last.chest_cm} cm`)
     if (last.waist_cm != null) parts.push(`Vita: ${last.waist_cm} cm`)
     if (last.hips_cm != null) parts.push(`Fianchi: ${last.hips_cm} cm`)
     if (last.arm_cm != null) parts.push(`Braccio: ${last.arm_cm} cm`)
