@@ -26,9 +26,11 @@ export function readToken(req: Request): string | undefined {
   }
 }
 
-const COOKIE = { httpOnly: true, sameSite: 'strict', path: '/' } as const
-export const setSessionCookie = (res: Response, token: string) => res.cookie(SESSION_COOKIE, token, COOKIE)
-export const clearSessionCookie = (res: Response) => res.clearCookie(SESSION_COOKIE, COOKIE)
+/** In HTTPS si arriva da Tailscale Serve, che lo dichiara in questa intestazione. */
+const cookieOptions = (req: Request) =>
+  ({ httpOnly: true, sameSite: 'strict', path: '/', secure: req.headers['x-forwarded-proto'] === 'https' }) as const
+export const setSessionCookie = (req: Request, res: Response, token: string) => res.cookie(SESSION_COOKIE, token, cookieOptions(req))
+export const clearSessionCookie = (req: Request, res: Response) => res.clearCookie(SESSION_COOKIE, cookieOptions(req))
 
 export function currentUser(db: Database.Database, req: Request): SessionUser | null {
   const token = readToken(req)

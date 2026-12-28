@@ -2,6 +2,7 @@
 import express from 'express'
 import path from 'path'
 import type Database from 'better-sqlite3'
+import { isAllowedHost } from './auth/hosts'
 import { requireLogin, requireRole } from './auth/sessions'
 import { accountRouter, publicAuthRouter } from './routes/auth'
 import centerRouter from './routes/center'
@@ -35,6 +36,10 @@ export function createApp(db: Database.Database, { frontendDir, backupDir }: App
   const app = express()
 
   app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    if (isAllowedHost(req.headers.host)) next()
+    else res.status(403).json({ error: 'Indirizzo non consentito' })
+  })
   app.use((_req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' })
     next()

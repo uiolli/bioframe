@@ -75,7 +75,7 @@ export function publicAuthRouter(db: Database.Database): Router {
       return createSession(db, addUser(db, admin.username, hash, 'admin'))
     })()
     if (!token) return done()
-    setSessionCookie(res, token)
+    setSessionCookie(req, res, token)
     res.status(201).json({ recovery_code: recovery.code })
   }))
 
@@ -88,14 +88,14 @@ export function publicAuthRouter(db: Database.Database): Router {
     const user = findUser(db, parse.data.username)
     if (!await verifySecret(parse.data.password, user?.password_hash)) return res.status(401).json({ error: WRONG_LOGIN })
     throttle.success(key)
-    setSessionCookie(res, createSession(db, user!.id))
+    setSessionCookie(req, res, createSession(db, user!.id))
     res.json({ id: user!.id, username: user!.username, role: user!.role })
   }))
 
   router.post('/logout', (req, res) => {
     const token = readToken(req)
     if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash(token))
-    clearSessionCookie(res)
+    clearSessionCookie(req, res)
     res.status(204).send()
   })
 
@@ -123,7 +123,7 @@ export function publicAuthRouter(db: Database.Database): Router {
     })()
     if (!token) return res.status(401).json({ error: 'Codice di recupero non corretto' })
     throttle.success(`user:${user.username.toLowerCase()}`)
-    setSessionCookie(res, token)
+    setSessionCookie(req, res, token)
     res.json({ recovery_code: recovery.code })
   }))
 
