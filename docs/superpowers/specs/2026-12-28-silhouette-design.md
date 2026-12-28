@@ -1,6 +1,6 @@
 # Silhouette basata sulle misure — Design
 
-Stato: in attesa di approvazione
+Stato: approvato il 2026-12-28
 
 ## Intento
 Mostrare all'atleta come cambia il suo corpo nel tempo, con una figura gradevole e il più possibile fedele alle misure inserite. Sostituisce le 3 figure fisse per sesso scelte in base alla categoria.
