@@ -25,13 +25,9 @@ export default function BodyCompositionPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
+      <div className="tabs">
         {TABS.map(t => (
-          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)} style={{
-            padding: '9px 14px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600,
-            color: tab === t.id ? 'var(--text-primary)' : 'var(--text-secondary)',
-            borderBottom: `2px solid ${tab === t.id ? 'var(--accent-meso)' : 'transparent'}`,
-          }}>{t.label}</button>
+          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
       {tab === 'composition' && somatotypes && <CompositionPanel somatotypes={somatotypes} />}

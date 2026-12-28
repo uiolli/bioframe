@@ -1,6 +1,8 @@
 import { Page, View, Text } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
+import PdfFooter from './PdfFooter'
 import { S } from './pdfStyles'
+import type { Center } from '@shared/types'
 
 interface MetricDef {
   label: string
@@ -15,7 +17,7 @@ interface Props {
   title: string
   athleteName: string
   reportDate: string
-  pageNum: number
+  center: Center | null
   introText: string
   metrics: MetricDef[]
   tableData: Record<string, string>[]
@@ -32,7 +34,7 @@ function fmtDate(iso: string): string {
 }
 
 export default function SectionPage({
-  title, athleteName, reportDate, pageNum,
+  title, athleteName, reportDate, center,
   introText, metrics, tableData, tableCols,
   interpretationTitle = 'Interpretazione del profilo', interpretationText, visual, trendChart,
 }: Props) {
@@ -89,16 +91,13 @@ export default function SectionPage({
       )}
 
       {/* Interpretation */}
-      <View style={S.interpBox}>
+      <View style={S.interpBox} wrap={false}>
         <Text style={S.interpTitle}>{interpretationTitle}</Text>
         <Text style={S.interpText}>{interpretationText}</Text>
       </View>
 
       {/* Footer */}
-      <View style={S.footer}>
-        <Text style={S.footerText}>BioFrame · {athleteName}</Text>
-        <Text style={S.footerText}>Pag. {pageNum}</Text>
-      </View>
+      <PdfFooter center={center} />
     </Page>
   )
 }

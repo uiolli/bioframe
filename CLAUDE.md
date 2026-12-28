@@ -71,10 +71,18 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 
 `null` fields in a request body are dropped in `app.ts` before validation, so edit forms can send back a row as read.
 
+### Access and center
+
+- `auth/` — `secrets.ts` (scrypt hashes, tokens, recovery code), `sessions.ts` (HttpOnly cookie, 12 h idle, `requireLogin`, `requireRole`), `throttle.ts` (growing wait after 5 failures)
+- `routes/auth.ts` — `publicAuthRouter` holds the only APIs open without login (`status`, `setup`, `login`, `logout`, `recover`); everything mounted after `requireLogin` in `app.ts` is protected, so new routers go below that line
+- Roles: `admin` (center, users, athlete deletion) and `operator`. The last admin cannot be removed or demoted
+- `routes/center.ts` — the center using the app (name, contacts, logo), shown in the top bar, login page and PDF footers
+- Frontend: `session/SessionContext.tsx` shows the first-run setup, the login page or the app; use `useSession()` for user and center
+
 ### Frontend structure (`frontend/src/`)
 
 - `App.tsx` — React Router routes; athlete profile at `/athletes/:id` with nested section routes
-- `api/client.ts` — typed `api` object with methods for every domain, wrapping `fetch` to `http://localhost:3001`
+- `api/client.ts` — typed `api` object with methods for every domain, wrapping `fetch`. Paths are relative: Vite proxies `/api` to port 3001 in development, Express serves both in production
 - `pages/sections/<Domain>Page.tsx` — one page per measurement domain: form (create/edit), history list, chart
 - `components/` — shared UI: `SectionTabs`, `SubTabs`, `TrendChart`, `MeasurementHistory`, `AthleteCard`
 - `lib/` — SVG-based visual components: `SomatochartSports`
@@ -93,4 +101,4 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 
 ### Testing
 
-Tests live in `backend/tests/`. They use `supertest` against `createApp(initDb(':memory:'))` to get full integration coverage against a fresh in-memory DB per test suite. No mocking of the database layer.
+Tests live in `backend/tests/`. They use `supertest` against `appAs(initDb(':memory:'))` (`tests/helpers.ts`: the real app with a logged-in user, `'admin'` by default) to get full integration coverage against a fresh in-memory DB per test suite. No mocking of the database layer.

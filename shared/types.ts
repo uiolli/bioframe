@@ -1,5 +1,28 @@
 // bioframe/shared/types.ts
 
+/** Il centro che usa BioFrame: compare nell'app e nei PDF. */
+export interface Center {
+  name: string
+  address: string | null
+  zip: string | null
+  city: string | null
+  province: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  vat_number: string | null
+  logo: string | null        // data URL, PNG o JPG
+}
+
+export type Role = 'admin' | 'operator'
+export interface SessionUser { id: number; username: string; role: Role }
+export interface UserAccount extends SessionUser { created_at: string }
+export interface AppStatus {
+  configured: boolean
+  user: SessionUser | null
+  center: Pick<Center, 'name' | 'logo'> | null
+}
+
 export interface Athlete {
   id: number
   name: string

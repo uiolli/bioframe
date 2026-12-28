@@ -1,15 +1,17 @@
 import { Page, View, Text } from '@react-pdf/renderer'
+import PdfFooter from '../PdfFooter'
 import { C, S } from '../pdfStyles'
 import SilhouettePdf from '../SilhouettePdf'
 import { comparePaths, detailBox, fullBox, type DetailKey } from '../../silhouette/geometry'
 import {
   DETAILS, ZONES, compareMeasures, detailDiffs, formatCm, formatDay, formatDiff, isSelectable, type ResolvedMeasures,
 } from '../../silhouette/measures'
+import type { Center } from '@shared/types'
 
 interface Props {
   athleteName: string
   reportDate: string
-  pageNum: number
+  center: Center | null
   current: ResolvedMeasures
   previous: ResolvedMeasures
   details: DetailKey[]
@@ -18,7 +20,7 @@ interface Props {
 /** I font standard del PDF non hanno il segno meno tipografico. */
 const pdfDiff = (d: number | null) => formatDiff(d).replace('−', '-')
 
-export default function SilhouettePage({ athleteName, reportDate, pageNum, current, previous, details }: Props) {
+export default function SilhouettePage({ athleteName, reportDate, center, current, previous, details }: Props) {
   const { current: now, previous: before, diffs } = compareMeasures(current, previous)
   const paths = comparePaths(now, before)
   const shown = DETAILS.filter(d => details.includes(d.key) && isSelectable(d.key, diffs))
@@ -97,10 +99,7 @@ export default function SilhouettePage({ athleteName, reportDate, pageNum, curre
         </View>
       ) : null}
 
-      <View style={S.footer}>
-        <Text style={S.footerText}>BioFrame · {athleteName}</Text>
-        <Text style={S.footerText}>Pag. {pageNum}</Text>
-      </View>
+      <PdfFooter center={center} />
     </Page>
   )
 }

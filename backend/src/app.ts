@@ -1,7 +1,10 @@
 // bioframe/backend/src/app.ts
 import express from 'express'
-import cors from 'cors'
+import path from 'path'
 import type Database from 'better-sqlite3'
+import { requireLogin, requireRole } from './auth/sessions'
+import { accountRouter, publicAuthRouter } from './routes/auth'
+import centerRouter from './routes/center'
 import athletesRouter from './routes/athletes'
 import somatotypeRouter from './routes/somatotype'
 import bodyCompositionRouter from './routes/body-composition'
@@ -19,11 +22,17 @@ import strongfirstSsRouter from './routes/strongfirst-ss'
 import strongfirstEtkRouter from './routes/strongfirst-etk'
 import strongfirstPmRouter from './routes/strongfirst-pm'
 
-export function createApp(db: Database.Database) {
+/** `frontendDir`: cartella del frontend compilato, da servire sullo stesso indirizzo delle API. */
+export function createApp(db: Database.Database, frontendDir?: string) {
   const app = express()
 
-  app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173' }))
-  app.use(express.json())
+  app.disable('x-powered-by')
+  app.use((_req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' })
+    next()
+  })
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
+  app.use(express.json({ limit: '2mb' })) // il logo del centro arriva fino a 1 MB, più la codifica
   // I moduli di modifica rimandano la riga letta dal database: un campo null equivale a un campo assente.
   app.use((req, _res, next) => {
     if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
@@ -31,6 +40,13 @@ export function createApp(db: Database.Database) {
     }
     next()
   })
+
+  app.use('/api', publicAuthRouter(db))
+  // Da qui in poi serve l'accesso: le nuove API vanno montate sotto questa riga
+  app.use('/api', requireLogin(db))
+  app.use('/api', accountRouter(db))
+  app.use('/api/center', centerRouter(db))
+  app.delete('/api/athletes/:id', requireRole('admin'))
 
   app.use('/api/athletes', athletesRouter(db))
   app.use('/api/athletes', somatotypeRouter(db))
@@ -49,9 +65,16 @@ export function createApp(db: Database.Database) {
   app.use('/api/athletes', strongfirstEtkRouter(db))
   app.use('/api/athletes', strongfirstPmRouter(db))
 
-  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use('/api', (_req, res) => { res.status(404).json({ error: 'Indirizzo non trovato' }) })
+
+  if (frontendDir) {
+    app.use(express.static(frontendDir))
+    app.get('*', (_req, res) => { res.sendFile(path.join(path.resolve(frontendDir), 'index.html')) })
+  }
+
+  app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err.stack)
-    res.status(500).json({ error: err.message })
+    res.status(err.status ?? 500).json({ error: err.message })
   })
 
   return app

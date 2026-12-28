@@ -5,9 +5,9 @@ import os from 'os'
 import path from 'path'
 import Database from 'better-sqlite3'
 import { initDb } from '../src/db/schema'
-import { createApp } from '../src/app'
+import { appAs } from './helpers'
 
-let app: ReturnType<typeof createApp>
+let app: ReturnType<typeof appAs>
 let url: string
 
 const FULL = {
@@ -17,7 +17,7 @@ const FULL = {
 }
 
 beforeEach(async () => {
-  app = createApp(initDb(':memory:'))
+  app = appAs(initDb(':memory:'))
   const res = await request(app).post('/api/athletes').send({ name: 'Test' })
   url = `/api/athletes/${res.body.id}/anthropometry`
 })

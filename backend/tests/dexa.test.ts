@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import request from 'supertest'
 import { initDb } from '../src/db/schema'
-import { createApp } from '../src/app'
+import { appAs } from './helpers'
 
-let app: ReturnType<typeof createApp>
+let app: ReturnType<typeof appAs>
 let url: string
 
 beforeEach(async () => {
-  app = createApp(initDb(':memory:'))
+  app = appAs(initDb(':memory:'))
   const { body } = await request(app).post('/api/athletes').send({ name: 'Test' })
   url = `/api/athletes/${body.id}/dexa`
 })

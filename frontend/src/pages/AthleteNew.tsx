@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { api } from '../api/client'
+import TopBar from '../components/TopBar'
 
 export default function AthleteNew() {
   const navigate = useNavigate()
@@ -25,18 +26,14 @@ export default function AthleteNew() {
       })
       navigate(`/athletes/${a.id}/somatotype`)
     } catch (e) {
-      setError(String(e))
+      setError(e instanceof Error ? e.message : String(e))
       setSaving(false)
     }
   }
 
   return (
     <div>
-      <div className="topbar">
-        <button className="icon-btn" onClick={() => navigate('/')}><ArrowLeft size={18} /></button>
-        <span className="topbar-logo">BIOFRAME</span>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
-      </div>
+      <TopBar back="/" />
       <div className="container" style={{ paddingTop: 28, maxWidth: 560 }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 24 }}>Nuovo atleta</h2>
 

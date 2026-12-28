@@ -1,6 +1,7 @@
-import { Page, View, Text } from '@react-pdf/renderer'
+import { Page, View, Text, Image } from '@react-pdf/renderer'
+import PdfFooter from './PdfFooter'
 import { S, C } from './pdfStyles'
-import type { Athlete } from '@shared/types'
+import type { Athlete, Center } from '@shared/types'
 
 const SECTION_LABELS: Record<string, string> = {
   somatotype: 'Somatotipo',
@@ -30,9 +31,10 @@ interface Props {
   athlete: Athlete
   sections: string[]
   reportDate: string
+  center: Center | null
 }
 
-export default function CoverPage({ athlete, sections, reportDate }: Props) {
+export default function CoverPage({ athlete, sections, reportDate, center }: Props) {
   const meta = [
     athlete.birth_date && `Nato il ${fmtDate(athlete.birth_date)}`,
     athlete.birth_date && calcAge(athlete.birth_date),
@@ -44,7 +46,10 @@ export default function CoverPage({ athlete, sections, reportDate }: Props) {
     <Page size="A4" style={S.page}>
       {/* Header */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 2, borderBottomColor: C.dark, paddingBottom: 10, marginBottom: 24 }}>
-        <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 11, letterSpacing: 4, color: C.dark }}>BIOFRAME</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, paddingRight: 16 }}>
+          {center?.logo ? <Image src={center.logo} style={{ height: 48, maxWidth: 150, objectFit: 'contain', objectPosition: 'left' }} /> : null}
+          <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 13, color: C.dark, flex: 1 }}>{center?.name ?? ''}</Text>
+        </View>
         <Text style={{ fontFamily: 'Helvetica', fontSize: 8, color: C.muted }}>{fmtDate(reportDate)}</Text>
       </View>
 
@@ -71,10 +76,7 @@ export default function CoverPage({ athlete, sections, reportDate }: Props) {
       </View>
 
       {/* Footer */}
-      <View style={S.footer}>
-        <Text style={S.footerText}>BioFrame · Report generato il {fmtDate(reportDate)}</Text>
-        <Text style={S.footerText}>Pag. 1</Text>
-      </View>
+      <PdfFooter center={center} />
     </Page>
   )
 }

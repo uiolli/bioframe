@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import request from 'supertest'
 import { initDb } from '../src/db/schema'
-import { createApp } from '../src/app'
+import { appAs } from './helpers'
 import type Database from 'better-sqlite3'
 
 let db: Database.Database
-let app: ReturnType<typeof createApp>
+let app: ReturnType<typeof appAs>
 let athleteId: number
 
 beforeEach(async () => {
   db = initDb(':memory:')
-  app = createApp(db)
+  app = appAs(db)
   const res = await request(app).post('/api/athletes').send({ name: 'Test Runner' })
   athleteId = res.body.id
 })

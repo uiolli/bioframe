@@ -18,7 +18,7 @@ export const S = StyleSheet.create({
     fontSize: 10,
     color: C.dark,
     paddingTop: 36,
-    paddingBottom: 36,
+    paddingBottom: 60, // lascia posto al piè di pagina su tre righe
     paddingHorizontal: 44,
     backgroundColor: '#ffffff',
   },
@@ -159,7 +159,9 @@ export const S = StyleSheet.create({
   footerText: {
     fontFamily: 'Helvetica',
     fontSize: 7,
-    color: '#bbbbbb',
+    // Niente lineHeight: con il numero di pagina dinamico react-pdf non disegna più il piè di pagina
+    color: '#6b6b7a',
+    marginBottom: 2,
   },
   visualRow: {
     flexDirection: 'row',

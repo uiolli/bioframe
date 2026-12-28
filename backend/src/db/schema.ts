@@ -15,6 +15,33 @@ const SCHEMA_SQL = `
     updated_at TEXT DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS center (
+    id         INTEGER PRIMARY KEY CHECK(id = 1),
+    name       TEXT NOT NULL,
+    address    TEXT, zip     TEXT, city       TEXT, province TEXT,
+    phone      TEXT, email   TEXT, website    TEXT, vat_number TEXT,
+    logo       TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL CHECK(role IN ('admin','operator')),
+    created_at    TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_seen  INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS somatotype_measurements (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     athlete_id       INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,

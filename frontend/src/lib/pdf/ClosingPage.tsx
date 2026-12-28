@@ -1,6 +1,7 @@
 import { Page, View, Text } from '@react-pdf/renderer'
+import PdfFooter from './PdfFooter'
 import { S, C } from './pdfStyles'
-import type { Athlete } from '@shared/types'
+import type { Athlete, Center } from '@shared/types'
 
 const SECTION_LABELS: Record<string, string> = {
   somatotype: 'Somatotipo',
@@ -30,12 +31,12 @@ interface DomainSummary {
 interface Props {
   athlete: Athlete
   reportDate: string
-  pageNum: number
+  center: Center | null
   domains: DomainSummary[]
   overallText: string
 }
 
-export default function ClosingPage({ athlete, reportDate, pageNum, domains, overallText }: Props) {
+export default function ClosingPage({ athlete, reportDate, center, domains, overallText }: Props) {
   const pairs: DomainSummary[][] = []
   for (let i = 0; i < domains.length; i += 2) pairs.push(domains.slice(i, i + 2))
 
@@ -83,10 +84,7 @@ export default function ClosingPage({ athlete, reportDate, pageNum, domains, ove
         ))}
       </View>
 
-      <View style={S.footer}>
-        <Text style={S.footerText}>BioFrame · {athlete.name} · {fmtDate(reportDate)}</Text>
-        <Text style={S.footerText}>Pag. {pageNum} — Fine report</Text>
-      </View>
+      <PdfFooter center={center} last />
     </Page>
   )
 }

@@ -6,7 +6,7 @@ import { api } from '../api/client'
 import SilhouetteReportOptions from '../components/SilhouetteReportOptions'
 import ReportDocument, { type ReportData, type SilhouetteChoice } from '../lib/pdf/ReportDocument'
 import { withFullComposition } from '../lib/composition'
-import type { Athlete } from '@shared/types'
+import type { Athlete, Center } from '@shared/types'
 
 const SECTION_DEFS: { key: string; label: string }[] = [
   { key: 'somatotype',      label: 'Somatotipo' },
@@ -26,15 +26,17 @@ export default function ReportPage() {
   const athleteId = Number(id)
 
   const [athlete, setAthlete] = useState<Athlete | null>(null)
+  const [center, setCenter] = useState<Center | null>(null)
   const [reportDate, setReportDate] = useState(new Date().toISOString().split('T')[0])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [available, setAvailable] = useState<Set<string>>(new Set())
   const [silhouette, setSilhouette] = useState<SilhouetteChoice | undefined>()
   const [generating, setGenerating] = useState(false)
-  const [allData, setAllData] = useState<Omit<ReportData, 'athlete' | 'reportDate' | 'sections' | 'silhouette'> | null>(null)
+  const [allData, setAllData] = useState<Omit<ReportData, 'athlete' | 'center' | 'reportDate' | 'sections' | 'silhouette'> | null>(null)
 
   useEffect(() => {
     api.athletes.get(athleteId).then(setAthlete)
+    api.center.get().then(setCenter)
 
     Promise.all([
       api.somatotype.list(athleteId),
@@ -98,6 +100,7 @@ export default function ReportPage() {
     try {
       const data: ReportData = {
         athlete,
+        center,
         reportDate,
         sections: SECTION_DEFS.map(s => s.key).filter(k => selected.has(k)),
         ...allData,
@@ -172,7 +175,7 @@ export default function ReportPage() {
             <button
               className="btn btn-primary"
               onClick={handleGenerate}
-              disabled={generating || selected.size === 0 || !allData}
+              disabled={generating || selected.size === 0 || !allData || !center}
             >
               <FileText size={14} />
               {generating ? 'Generazione in corso...' : `Genera PDF (${selected.size} sezioni)`}

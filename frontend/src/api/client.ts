@@ -1,4 +1,5 @@
 import type {
+  AppStatus, Center, Role, SessionUser, UserAccount,
   Athlete, NewAthlete,
   SomatotypeMeasurement, NewSomatotypeMeasurement,
   BodyCompositionMeasurement, NewBodyCompositionMeasurement,
@@ -18,20 +19,44 @@ import type {
 } from '@shared/types'
 import { describeApiError } from '../lib/apiError'
 
-const BASE = 'http://localhost:3001'
+/** Emesso quando il server non riconosce più la sessione. */
+export const SESSION_EXPIRED = 'bioframe:session-expired'
 
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
     ...opts,
   })
   if (res.status === 204) return undefined as T
-  const data = await res.json()
+  const data = await res.json().catch(() => ({ error: 'BioFrame non risponde. Controlla che il programma sia avviato.' }))
+  // Nella pagina di accesso un 401 vuol dire password o codice errati, non sessione scaduta
+  if (res.status === 401 && !['/api/login', '/api/recover'].includes(path)) window.dispatchEvent(new Event(SESSION_EXPIRED))
   if (!res.ok) throw new Error(data.error ? describeApiError(data.error) : `HTTP ${res.status}`)
   return data
 }
 
+const body = (method: string, d: unknown): RequestInit => ({ method, body: JSON.stringify(d) })
+
 export const api = {
+  session: {
+    status: () => req<AppStatus>('/api/status'),
+    setup: (d: { center: Center; admin: { username: string; password: string } }) => req<{ recovery_code: string }>('/api/setup', body('POST', d)),
+    login: (d: { username: string; password: string }) => req<SessionUser>('/api/login', body('POST', d)),
+    logout: () => req<void>('/api/logout', { method: 'POST' }),
+    recover: (d: { code: string; username: string; password: string }) => req<{ recovery_code: string }>('/api/recover', body('POST', d)),
+    changePassword: (d: { current: string; password: string }) => req<void>('/api/me/password', body('POST', d)),
+    newRecoveryCode: (password: string) => req<{ recovery_code: string }>('/api/recovery-code', body('POST', { password })),
+  },
+  center: {
+    get: () => req<Center>('/api/center'),
+    update: (d: Center) => req<Center>('/api/center', body('PUT', d)),
+  },
+  users: {
+    list: () => req<UserAccount[]>('/api/users'),
+    create: (d: { username: string; password: string; role: Role }) => req<UserAccount>('/api/users', body('POST', d)),
+    update: (id: number, d: { username?: string; password?: string; role?: Role }) => req<UserAccount>(`/api/users/${id}`, body('PUT', d)),
+    delete: (id: number) => req<void>(`/api/users/${id}`, { method: 'DELETE' }),
+  },
   athletes: {
     list: () => req<Athlete[]>('/api/athletes'),
     get: (id: number) => req<Athlete>(`/api/athletes/${id}`),

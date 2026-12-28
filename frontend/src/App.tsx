@@ -12,12 +12,14 @@ import AnthropometryPage from './pages/sections/AnthropometryPage'
 import WellnessPage from './pages/sections/WellnessPage'
 import RunningPage from './pages/sections/RunningPage'
 import StrongFirstPage from './pages/sections/StrongFirstPage'
+import SettingsPage from './pages/SettingsPage'
 import ReportPage from './pages/ReportPage'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Dashboard />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route path="/athletes/new" element={<AthleteNew />} />
       <Route path="/athletes/:id" element={<AthleteProfile />}>
         <Route index element={<Navigate to="somatotype" replace />} />

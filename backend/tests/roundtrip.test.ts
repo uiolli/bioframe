@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import request from 'supertest'
 import { initDb } from '../src/db/schema'
-import { createApp } from '../src/app'
+import { appAs } from './helpers'
 import { seedDemo } from '../src/seed'
 
 // I moduli di modifica rimandano la riga letta, con null al posto dei campi vuoti.
@@ -10,7 +10,7 @@ const DOMAINS = ['somatotype', 'body-composition', 'strength', 'endurance', 'fle
 describe('una misurazione letta si può risalvare senza modifiche', () => {
   const db = initDb(':memory:')
   seedDemo(db)
-  const app = createApp(db)
+  const app = appAs(db)
   it.each(DOMAINS)('%s', async domain => {
     let tested = 0
     for (const { id } of (await request(app).get('/api/athletes')).body) {

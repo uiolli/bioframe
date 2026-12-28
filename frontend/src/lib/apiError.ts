@@ -1,4 +1,6 @@
 const FIELDS: Record<string, string> = {
+  center: 'dati del centro', admin: 'nome utente e password', username: 'nome utente', password: 'password', role: 'ruolo',
+  name: 'nome', email: 'email', phone: 'telefono', website: 'sito web', vat_number: 'partita IVA', logo: 'logo (PNG o JPG, massimo 1 MB)',
   date: 'data', height_cm: 'altezza', weight_kg: 'peso', body_weight_kg: 'peso',
   triceps_mm: 'plica tricipite', subscapular_mm: 'plica sottoscapolare', suprailiac_mm: 'plica soprailiaca',
   calf_mm: 'plica polpaccio', abdominal_mm: 'plica addome', thigh_mm: 'plica coscia',

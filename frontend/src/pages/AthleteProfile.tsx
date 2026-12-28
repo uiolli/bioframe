@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Outlet } from 'react-router-dom'
-import { ArrowLeft, Pencil, Save, X } from 'lucide-react'
+import { Pencil, Save, Trash2, X } from 'lucide-react'
 import { api } from '../api/client'
+import TopBar from '../components/TopBar'
+import { useSession } from '../session/SessionContext'
 import SectionTabs from '../components/SectionTabs'
 import type { Athlete } from '@shared/types'
 
@@ -15,7 +17,9 @@ export default function AthleteProfile() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [athlete, setAthlete] = useState<Athlete | null>(null)
+  const { user } = useSession()
   const [editing, setEditing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [form, setForm] = useState({ name: '', birth_date: '', sex: '' as 'M' | 'F' | '', sport: '', notes: '' })
 
   useEffect(() => {
@@ -36,6 +40,12 @@ export default function AthleteProfile() {
     setEditing(false)
   }
 
+  async function remove() {
+    if (!athlete) return
+    await api.athletes.delete(athlete.id)
+    navigate('/', { replace: true })
+  }
+
   if (!athlete) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Caricamento...</div>
 
   const ageVal = ageFromBirth(athlete.birth_date)
@@ -43,11 +53,7 @@ export default function AthleteProfile() {
 
   return (
     <div>
-      <div className="topbar">
-        <button className="icon-btn" onClick={() => navigate('/')}><ArrowLeft size={18} /></button>
-        <span className="topbar-logo">BIOFRAME</span>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
-      </div>
+      <TopBar back="/" />
 
       <div style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', padding: '14px 20px' }}>
         {editing ? (
@@ -59,7 +65,17 @@ export default function AthleteProfile() {
             </select>
             <input value={form.sport} onChange={e => setForm(f => ({ ...f, sport: e.target.value }))} style={{ width: 180 }} placeholder="Sport" />
             <button className="btn btn-primary" onClick={saveEdit}><Save size={13} /> Salva</button>
-            <button className="btn btn-ghost" onClick={() => setEditing(false)}><X size={13} /></button>
+            <button className="btn btn-ghost" aria-label="Annulla" onClick={() => { setEditing(false); setConfirming(false) }}><X size={13} /></button>
+            {user.role === 'admin' && !confirming && (
+              <button className="btn btn-danger" onClick={() => setConfirming(true)}><Trash2 size={13} /> Elimina atleta</button>
+            )}
+            {confirming && (
+              <div role="alert" style={{ width: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: '0.88rem' }}>
+                Eliminare {athlete.name} e tutte le sue misurazioni? Non si può annullare.
+                <button className="btn btn-danger" onClick={remove}>Elimina definitivamente</button>
+                <button className="btn btn-ghost" onClick={() => setConfirming(false)}>Annulla</button>
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -75,7 +91,7 @@ export default function AthleteProfile() {
               {meta && <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>{meta}</div>}
             </div>
             <span style={{ flex: 1 }} />
-            <button className="icon-btn" onClick={() => setEditing(true)}><Pencil size={15} /></button>
+            <button className="icon-btn" aria-label="Modifica atleta" onClick={() => setEditing(true)}><Pencil size={15} /></button>
           </div>
         )}
       </div>

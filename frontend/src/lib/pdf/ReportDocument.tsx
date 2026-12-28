@@ -15,7 +15,7 @@ import EnduranceSection from './sections/EnduranceSection'
 import { REPORT_TEXTS } from './reportTexts'
 import { interpret } from './interpretations'
 import type {
-  Athlete, SomatotypeMeasurement, BodyCompositionMeasurement,
+  Athlete, Center, SomatotypeMeasurement, BodyCompositionMeasurement,
   DexaMeasurement, StrengthMeasurement, EnduranceMeasurement, FlexibilityMeasurement,
   SpeedMeasurement, RunningMeasurement, AnthropometryMeasurement,
   WellnessMeasurement, StrongfirstTestSfg1, StrongfirstTestSfg2,
@@ -27,6 +27,7 @@ export interface SilhouetteChoice { currentId: number; previousId: number; detai
 
 export interface ReportData {
   athlete: Athlete
+  center: Center | null
   reportDate: string
   sections: string[]
   somatotype: SomatotypeMeasurement[]
@@ -94,9 +95,8 @@ function trendArrow(prev: number | undefined, curr: number | undefined, higherBe
 }
 
 export default function ReportDocument({ data }: { data: ReportData }) {
-  const { athlete, reportDate, sections } = data
+  const { athlete, center, reportDate, sections } = data
   const sex = athlete.sex ?? 'M'
-  let pageNum = 2
 
   const domainSummaries: { key: string; keyValue: string; trend: TrendArrow; oneLiner: string }[] = []
   const interpTexts: Record<string, string> = {}
@@ -116,7 +116,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="somatotype"
-        title="Somatotipo" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Somatotipo" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.somatotype.intro}
         metrics={[
           { label: 'Endomorfia', value: String(last.endo), delta: deltaStr(prev?.endo, last.endo), deltaPositive: deltaPos(prev?.endo, last.endo, false) },
@@ -139,7 +139,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     if (data.silhouette && current && previous) {
       sectionPages.push(
         <SilhouettePage key="silhouette"
-          athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+          athleteName={athlete.name} reportDate={reportDate} center={center}
           current={resolveMeasures(current, data.anthropometry, sex)}
           previous={resolveMeasures(previous, data.anthropometry, sex)}
           details={data.silhouette.details}
@@ -165,7 +165,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="composition"
-        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.composition.intro}
         metrics={[
           { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: deltaStr(p?.fat_pct, c.fat_pct).replace('.', ','), deltaPositive: deltaPos(p?.fat_pct, c.fat_pct, false) },
@@ -194,7 +194,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="bodyComp"
-        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.bodyComposition.intro}
         metrics={[
           { label: 'BMI', value: last.bmi.toFixed(1), delta: deltaStr(prev?.bmi, last.bmi), deltaPositive: deltaPos(prev?.bmi, last.bmi, false) },
@@ -218,7 +218,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const value = (v: number | null | undefined, digits: number, unit = '') => v == null ? '-' : `${num(v, digits).replace('−', '-')}${unit}`
     sectionPages.push(
       <SectionPage key="dexa"
-        title="Densità Ossea (DEXA)" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Densità Ossea (DEXA)" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.dexa.intro}
         metrics={[
           { label: 'Contenuto minerale', value: value(last.bmc_kg, 2, ' kg') },
@@ -254,7 +254,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="strength"
-        title="Forza Massimale" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Forza Massimale" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.strength.intro}
         metrics={[
           { label: 'Squat 1RM', value: last.squat_1rm_kg ? `${last.squat_1rm_kg} kg` : '-', delta: deltaStr(prev?.squat_1rm_kg, last.squat_1rm_kg, 0), deltaPositive: deltaPos(prev?.squat_1rm_kg, last.squat_1rm_kg) },
@@ -287,7 +287,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="endurance"
-        title="Resistenza Aerobica" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Resistenza Aerobica" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.endurance.intro}
         metrics={[
           { label: 'VO2max', value: String(last.vo2max), delta: deltaStr(prev?.vo2max, last.vo2max), deltaPositive: deltaPos(prev?.vo2max, last.vo2max) },
@@ -320,7 +320,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="flexibility"
-        title="Flessibilita" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Flessibilita" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.flexibility.intro}
         metrics={[
           { label: 'Sit & Reach', value: last.sit_reach_cm != null ? `${last.sit_reach_cm} cm` : '-', delta: deltaStr(prev?.sit_reach_cm, last.sit_reach_cm), deltaPositive: deltaPos(prev?.sit_reach_cm, last.sit_reach_cm) },
@@ -351,7 +351,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="speed"
-        title="Velocita e Potenza" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Velocita e Potenza" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.speed.intro}
         metrics={[
           { label: '10m sprint', value: last.sprint_10m_s != null ? `${last.sprint_10m_s}s` : '-', delta: deltaStr(prev?.sprint_10m_s, last.sprint_10m_s), deltaPositive: deltaPos(prev?.sprint_10m_s, last.sprint_10m_s, false) },
@@ -382,7 +382,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="running"
-        title="Running" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Running" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.running.intro}
         metrics={[
           { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: deltaTimeStr(prev?.dist_5000m_s, last.dist_5000m_s), deltaPositive: deltaPos(prev?.dist_5000m_s, last.dist_5000m_s, false) },
@@ -413,7 +413,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="anthropometry"
-        title="Antropometria" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Antropometria" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.anthropometry.intro}
         metrics={[
           { label: 'Vita', value: last.waist_cm != null ? `${last.waist_cm} cm` : '-', delta: deltaStr(prev?.waist_cm, last.waist_cm), deltaPositive: deltaPos(prev?.waist_cm, last.waist_cm, false) },
@@ -446,7 +446,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="wellness"
-        title="Wellness" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="Wellness" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.wellness.intro}
         metrics={[
           { label: 'HRV', value: last.hrv_ms != null ? `${last.hrv_ms} ms` : '-', delta: deltaStr(prev?.hrv_ms, last.hrv_ms, 0), deltaPositive: deltaPos(prev?.hrv_ms, last.hrv_ms) },
@@ -480,7 +480,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     })
     sectionPages.push(
       <SectionPage key="strongfirst"
-        title="StrongFirst" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        title="StrongFirst" athleteName={athlete.name} reportDate={reportDate} center={center}
         introText={REPORT_TEXTS.strongfirst.intro}
         metrics={lastSfg1 ? [
           { label: 'Kettlebell', value: `${lastSfg1.kb_weight_kg ?? '?'} kg`, delta: '', deltaPositive: null },
@@ -505,13 +505,13 @@ export default function ReportDocument({ data }: { data: ReportData }) {
   const overallText = interpret.overall(interpTexts)
 
   return (
-    <Document title={`Report Atletico - ${athlete.name}`} author="BioFrame">
-      <CoverPage athlete={athlete} sections={sections} reportDate={reportDate} />
+    <Document title={`Report Atletico - ${athlete.name}`} author={center?.name ?? 'BioFrame'} creator="BioFrame">
+      <CoverPage athlete={athlete} sections={sections} reportDate={reportDate} center={center} />
       {sectionPages}
       <ClosingPage
         athlete={athlete}
         reportDate={reportDate}
-        pageNum={pageNum}
+        center={center}
         domains={domainSummaries}
         overallText={overallText}
       />

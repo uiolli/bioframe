@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
 import { api } from '../api/client'
+import TopBar from '../components/TopBar'
 import AthleteCard from '../components/AthleteCard'
 import type { Athlete } from '@shared/types'
 
@@ -22,11 +23,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="topbar">
-        <span className="topbar-logo">BIOFRAME</span>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>profilazione atletica</span>
-        <span style={{ flex: 1 }} />
-      </div>
+      <TopBar />
 
       <div className="container" style={{ paddingTop: 28, paddingBottom: 40 }}>
         <div style={{

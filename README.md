@@ -38,7 +38,9 @@ Avvia contemporaneamente:
 - Backend (Express) su `http://localhost:3001`
 - Frontend (Vite) su `http://localhost:5173`
 
-Apri il browser su **http://localhost:5173**.
+Apri il browser su **http://localhost:5173**. Al primo avvio una procedura guidata chiede i dati del centro e crea il primo amministratore.
+
+Per usare un solo indirizzo, senza Vite: `npm run build` in `frontend/`, poi avvia il backend e apri `http://localhost:3001`.
 
 ---
 
