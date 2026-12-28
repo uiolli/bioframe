@@ -25,6 +25,14 @@ describe('seedDemo', () => {
     expect(row).toEqual({ n: 40, s: 40, c: 40 })
   })
 
+  it('fills wrist, abdominal and thigh in every demo somatotype', () => {
+    const db = initDb(':memory:')
+    seedDemo(db)
+    const r = db.prepare('SELECT COUNT(*) AS n, COUNT(wrist_cm) AS w, COUNT(abdominal_mm) AS a, COUNT(thigh_mm) AS t FROM somatotype_measurements').get() as Record<string, number>
+    expect(r.n).toBeGreaterThan(0)
+    expect([r.w, r.a, r.t]).toEqual([r.n, r.n, r.n])
+  })
+
   it('refuses to touch a database that already has athletes', () => {
     const db = initDb(':memory:')
     db.prepare('INSERT INTO athletes (name) VALUES (?)').run('Atleta reale')

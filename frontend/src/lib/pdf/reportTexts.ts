@@ -9,7 +9,14 @@ export const REPORT_TEXTS = {
     },
   },
   bodyComposition: {
-    intro: "La composizione corporea analizza la distribuzione tra massa grassa e massa magra (muscoli, ossa, organi). L'Indice di Massa Corporea (BMI) fornisce una stima del peso relativo all'altezza, classificata dalla WHO in 6 categorie. La percentuale di grasso corporeo e la massa magra in kg offrono un quadro più preciso dello stato di forma.",
+    intro: "La composizione corporea analizza la distribuzione tra massa grassa e massa magra (muscoli, ossa, organi). L'Indice di Massa Corporea (BMI) fornisce una stima del peso relativo all'altezza, classificata dalla WHO in 6 categorie. La percentuale di grasso e la massa magra sono qui stimate dal BMI: sono poco precise per chi è muscoloso.",
+  },
+  composition: {
+    intro: "Il peso è diviso in quattro parti: muscolo, grasso, ossa e residuo (organi, pelle e sangue). I valori sono stime ricavate da pliche, diametri e statura, non una diagnosi. Metodo: grasso con Yuhasz (6 pliche), ossa con Rocha, residuo con Würch come quota fissa del peso, muscolo per differenza.",
+  },
+  dexa: {
+    intro: "La DEXA è un esame strumentale che misura la densità minerale delle ossa. I valori qui sotto sono copiati dal referto.",
+    reading: "Il contenuto minerale è solo una parte del peso dello scheletro, quindi non si confronta con la massa ossea stimata da polso e femore. La valutazione dell'esame spetta al medico.",
   },
   strength: {
     intro: "La forza massimale viene espressa come 1RM (carico massimo sollevabile in una singola ripetizione) per i principali esercizi multiarticolari: squat, panca piana, stacco da terra e military press. La forza relativa (1RM diviso peso corporeo) permette confronti indipendenti dal peso e indica il livello di efficienza neuro-muscolare.",

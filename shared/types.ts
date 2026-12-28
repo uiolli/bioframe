@@ -26,13 +26,40 @@ export interface SomatotypeMeasurement {
   femur_cm: number
   arm_circ_cm: number
   calf_circ_cm: number
+  wrist_cm?: number | null       // facoltative: servono alla composizione in 4 parti
+  abdominal_mm?: number | null
+  thigh_mm?: number | null
   endo: number
   meso: number
   ecto: number
   category: string
+  composition: Composition | null         // calcolata a ogni lettura, con il sesso attuale dell'atleta
+  composition_missing: CompositionGap[]   // che cosa manca per calcolarla
   notes?: string
 }
-export type NewSomatotypeMeasurement = Omit<SomatotypeMeasurement, 'id' | 'athlete_id' | 'endo' | 'meso' | 'ecto' | 'category'>
+export type NewSomatotypeMeasurement = Omit<SomatotypeMeasurement, 'id' | 'athlete_id' | 'endo' | 'meso' | 'ecto' | 'category' | 'composition' | 'composition_missing'>
+
+export type CompositionGap = 'sex' | 'wrist_cm' | 'abdominal_mm' | 'thigh_mm'
+export interface Composition {
+  fat_pct: number
+  fat_kg: number
+  bone_kg: number
+  residual_kg: number
+  muscle_kg: number | null   // null se il risultato non è plausibile
+}
+
+/** Valori copiati da un referto DEXA: non si confrontano con le ossa stimate dai diametri. */
+export interface DexaMeasurement {
+  id: number
+  athlete_id: number
+  date: string
+  bmc_kg?: number | null     // contenuto minerale osseo
+  bmd_g_cm2?: number | null  // densità minerale ossea
+  z_score?: number | null
+  t_score?: number | null
+  notes?: string
+}
+export type NewDexaMeasurement = Omit<DexaMeasurement, 'id' | 'athlete_id'>
 
 export interface BodyCompositionMeasurement {
   id: number

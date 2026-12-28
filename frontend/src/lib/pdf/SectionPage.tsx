@@ -20,6 +20,7 @@ interface Props {
   metrics: MetricDef[]
   tableData: Record<string, string>[]
   tableCols: TableCol[]
+  interpretationTitle?: string
   interpretationText: string
   visual?: ReactNode
   trendChart?: ReactNode
@@ -33,7 +34,7 @@ function fmtDate(iso: string): string {
 export default function SectionPage({
   title, athleteName, reportDate, pageNum,
   introText, metrics, tableData, tableCols,
-  interpretationText, visual, trendChart,
+  interpretationTitle = 'Interpretazione del profilo', interpretationText, visual, trendChart,
 }: Props) {
   return (
     <Page size="A4" style={S.page}>
@@ -89,7 +90,7 @@ export default function SectionPage({
 
       {/* Interpretation */}
       <View style={S.interpBox}>
-        <Text style={S.interpTitle}>Interpretazione del profilo</Text>
+        <Text style={S.interpTitle}>{interpretationTitle}</Text>
         <Text style={S.interpText}>{interpretationText}</Text>
       </View>
 

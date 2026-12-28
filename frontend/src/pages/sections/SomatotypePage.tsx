@@ -22,6 +22,9 @@ const EMPTY_FORM: NewSomatotypeMeasurement = {
   humerus_cm: 0, femur_cm: 0, arm_circ_cm: 0, calf_circ_cm: 0,
 }
 
+/** Facoltativi: un campo vuoto non si invia, invece di valere zero. */
+const OPTIONAL: (keyof NewSomatotypeMeasurement)[] = ['wrist_cm', 'abdominal_mm', 'thigh_mm']
+
 const HISTORY_COLS: Column<SomatotypeMeasurement>[] = [
   { key: 'endo', label: 'Endo', format: v => String(v) },
   { key: 'meso', label: 'Meso', format: v => String(v) },
@@ -49,7 +52,7 @@ export default function SomatotypePage() {
 
   const setF = (k: keyof NewSomatotypeMeasurement) =>
     (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm(f => ({ ...f, [k]: k === 'date' ? e.target.value : Number(e.target.value) }))
+      setForm(f => ({ ...f, [k]: k === 'date' ? e.target.value : e.target.value === '' && OPTIONAL.includes(k) ? undefined : Number(e.target.value) }))
 
   async function handleSave() {
     setError('')
@@ -65,12 +68,12 @@ export default function SomatotypePage() {
       }
       setForm(EMPTY_FORM)
       setView('history')
-    } catch (e) { setError(String(e)) }
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
     setSaving(false)
   }
 
   function startEdit(m: SomatotypeMeasurement) {
-    setForm({ date: m.date, height_cm: m.height_cm, weight_kg: m.weight_kg, triceps_mm: m.triceps_mm, subscapular_mm: m.subscapular_mm, suprailiac_mm: m.suprailiac_mm, calf_mm: m.calf_mm, humerus_cm: m.humerus_cm, femur_cm: m.femur_cm, arm_circ_cm: m.arm_circ_cm, calf_circ_cm: m.calf_circ_cm, notes: m.notes })
+    setForm({ date: m.date, height_cm: m.height_cm, weight_kg: m.weight_kg, triceps_mm: m.triceps_mm, subscapular_mm: m.subscapular_mm, suprailiac_mm: m.suprailiac_mm, calf_mm: m.calf_mm, humerus_cm: m.humerus_cm, femur_cm: m.femur_cm, arm_circ_cm: m.arm_circ_cm, calf_circ_cm: m.calf_circ_cm, wrist_cm: m.wrist_cm, abdominal_mm: m.abdominal_mm, thigh_mm: m.thigh_mm, notes: m.notes })
     setEditId(m.id)
     setView('insert')
   }
@@ -87,7 +90,7 @@ export default function SomatotypePage() {
     return (
       <div className="field-group" key={key}>
         <label>{label} <span style={{ color: 'var(--text-muted)' }}>({unit})</span></label>
-        <input type="number" step="0.1" value={form[key] === 0 ? '' : String(form[key])} onChange={setF(key)} placeholder="0" />
+        <input type="number" step="0.1" value={form[key] ? String(form[key]) : ''} onChange={setF(key)} placeholder="0" />
       </div>
     )
   }
@@ -114,6 +117,8 @@ export default function SomatotypePage() {
               {field('Sottoscapolare', 'subscapular_mm', 'mm')}
               {field('Soprailiacale', 'suprailiac_mm', 'mm')}
               {field('Polpaccio med.', 'calf_mm', 'mm')}
+              {field('Addome *', 'abdominal_mm', 'mm')}
+              {field('Coscia *', 'thigh_mm', 'mm')}
             </div>
           </div>
           <div className="form-section">
@@ -121,6 +126,10 @@ export default function SomatotypePage() {
             <div className="form-grid">
               {field('Diam. omero', 'humerus_cm', 'cm')}
               {field('Diam. femore', 'femur_cm', 'cm')}
+              {field('Diam. polso *', 'wrist_cm', 'cm')}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 10 }}>
+              * Facoltativi: servono a stimare grasso, ossa e muscolo in Composizione corporea.
             </div>
           </div>
           <div className="form-section">

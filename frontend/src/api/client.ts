@@ -2,6 +2,7 @@ import type {
   Athlete, NewAthlete,
   SomatotypeMeasurement, NewSomatotypeMeasurement,
   BodyCompositionMeasurement, NewBodyCompositionMeasurement,
+  DexaMeasurement, NewDexaMeasurement,
   StrengthMeasurement, NewStrengthMeasurement,
   EnduranceMeasurement, NewEnduranceMeasurement,
   FlexibilityMeasurement, NewFlexibilityMeasurement,
@@ -15,6 +16,7 @@ import type {
   StrongfirstEtk, NewStrongfirstEtk,
   StrongfirstPm, NewStrongfirstPm,
 } from '@shared/types'
+import { describeApiError } from '../lib/apiError'
 
 const BASE = 'http://localhost:3001'
 
@@ -25,7 +27,7 @@ async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   })
   if (res.status === 204) return undefined as T
   const data = await res.json()
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
+  if (!res.ok) throw new Error(data.error ? describeApiError(data.error) : `HTTP ${res.status}`)
   return data
 }
 
@@ -48,6 +50,12 @@ export const api = {
     create: (aid: number, d: NewBodyCompositionMeasurement) => req<BodyCompositionMeasurement>(`/api/athletes/${aid}/body-composition`, { method: 'POST', body: JSON.stringify(d) }),
     update: (aid: number, id: number, d: NewBodyCompositionMeasurement) => req<BodyCompositionMeasurement>(`/api/athletes/${aid}/body-composition/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
     delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/body-composition/${id}`, { method: 'DELETE' }),
+  },
+  dexa: {
+    list: (aid: number) => req<DexaMeasurement[]>(`/api/athletes/${aid}/dexa`),
+    create: (aid: number, d: NewDexaMeasurement) => req<DexaMeasurement>(`/api/athletes/${aid}/dexa`, { method: 'POST', body: JSON.stringify(d) }),
+    update: (aid: number, id: number, d: NewDexaMeasurement) => req<DexaMeasurement>(`/api/athletes/${aid}/dexa/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    delete: (aid: number, id: number) => req<void>(`/api/athletes/${aid}/dexa/${id}`, { method: 'DELETE' }),
   },
   strength: {
     list: (aid: number) => req<StrengthMeasurement[]>(`/api/athletes/${aid}/strength`),

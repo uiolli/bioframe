@@ -1,3 +1,5 @@
+import { num, withFullComposition } from '../composition'
+import { formatDay } from '../silhouette/measures'
 import type {
   SomatotypeMeasurement, BodyCompositionMeasurement, StrengthMeasurement,
   EnduranceMeasurement, FlexibilityMeasurement, SpeedMeasurement,
@@ -59,6 +61,18 @@ export const interpret = {
     text += `Grasso corporeo: ${fatTrend === 'miglioramento' ? 'diminuito' : fatTrend === 'peggioramento' ? 'aumentato' : 'stabile'} dal ${first.body_fat_pct.toFixed(1)}% al ${last.body_fat_pct.toFixed(1)}% (${delta(first.body_fat_pct, last.body_fat_pct)}%). `
     text += `Massa magra: ${leanTrend === 'miglioramento' ? 'aumentata' : leanTrend === 'peggioramento' ? 'diminuita' : 'stabile'} da ${first.lean_mass_kg.toFixed(1)} a ${last.lean_mass_kg.toFixed(1)} kg (${delta(first.lean_mass_kg, last.lean_mass_kg)} kg).`
     return text
+  },
+
+  /** `ms` contiene solo misurazioni con tutte e 4 le parti, dalla più recente. */
+  composition(ms: ReturnType<typeof withFullComposition>): string {
+    const last = ms[0], first = ms[ms.length - 1]
+    const now = `Al ${formatDay(last.date)} il grasso stimato è ${num(last.composition.fat_pct)}% e il muscolo ${num(last.composition.muscle_kg)} kg.`
+    if (ms.length === 1) return now
+    const change = (name: string, d: number, up: string, down: string, unit: string) =>
+      Math.abs(d) < 0.05 ? `${name} invariato` : `${name} ${d > 0 ? up : down} di ${num(Math.abs(d))} ${unit}`
+    return `${now} Dal ${formatDay(first.date)}: ${change('grasso', last.composition.fat_kg - first.composition.fat_kg, 'aumentato', 'diminuito', 'kg')}, `
+      + `${change('muscolo', last.composition.muscle_kg - first.composition.muscle_kg, 'aumentato', 'in calo', 'kg')}. `
+      + 'Le ossa cambiano poco negli adulti: piccole differenze dipendono di solito da come si prende la misura.'
   },
 
   strength(ms: StrengthMeasurement[]): string {

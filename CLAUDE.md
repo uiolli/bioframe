@@ -67,6 +67,10 @@ All measurement domains follow the same REST shape mounted under `/api/athletes/
 
 **Derived values are always recomputed by the backend on write** — never passed in by the client. The `NewX` types in `shared/types.ts` (e.g., `NewSomatotypeMeasurement`) explicitly omit those fields.
 
+The one exception is the 4-part body composition (`calculations/composition.ts`): it depends on the athlete's current sex, so the somatotype route computes it on every read and returns it as `composition` / `composition_missing`. It is not stored.
+
+`null` fields in a request body are dropped in `app.ts` before validation, so edit forms can send back a row as read.
+
 ### Frontend structure (`frontend/src/`)
 
 - `App.tsx` — React Router routes; athlete profile at `/athletes/:id` with nested section routes

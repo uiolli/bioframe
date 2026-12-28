@@ -8,13 +8,15 @@ import SilhouettePage from './sections/SilhouettePage'
 import { resolveMeasures, toFigure } from '../silhouette/measures'
 import type { DetailKey } from '../silhouette/geometry'
 import BodyCompSection from './sections/BodyCompSection'
+import CompositionSection from './sections/CompositionSection'
+import { num, withFullComposition } from '../composition'
 import StrengthSection from './sections/StrengthSection'
 import EnduranceSection from './sections/EnduranceSection'
 import { REPORT_TEXTS } from './reportTexts'
 import { interpret } from './interpretations'
 import type {
   Athlete, SomatotypeMeasurement, BodyCompositionMeasurement,
-  StrengthMeasurement, EnduranceMeasurement, FlexibilityMeasurement,
+  DexaMeasurement, StrengthMeasurement, EnduranceMeasurement, FlexibilityMeasurement,
   SpeedMeasurement, RunningMeasurement, AnthropometryMeasurement,
   WellnessMeasurement, StrongfirstTestSfg1, StrongfirstTestSfg2,
   StrongfirstSs, StrongfirstEtk, StrongfirstPm,
@@ -29,6 +31,7 @@ export interface ReportData {
   sections: string[]
   somatotype: SomatotypeMeasurement[]
   bodyComposition: BodyCompositionMeasurement[]
+  dexa: DexaMeasurement[]
   strength: StrengthMeasurement[]
   endurance: EnduranceMeasurement[]
   flexibility: FlexibilityMeasurement[]
@@ -146,7 +149,39 @@ export default function ReportDocument({ data }: { data: ReportData }) {
   }
 
   // ---------- Body Composition ----------
-  if (sections.includes('bodyComposition') && data.bodyComposition.length > 0) {
+  // Con pliche e diametri si usano le 4 parti; la stima dal BMI è solo il ripiego.
+  // Le due non si mostrano mai insieme: i metodi sono diversi e darebbero due valori di grasso.
+  const composed = withFullComposition(data.somatotype)
+  if (sections.includes('bodyComposition') && composed.length > 0) {
+    const [last, prev] = composed
+    const c = last.composition, p = prev?.composition
+    const interp = interpret.composition(composed)
+    interpTexts['Composizione corporea'] = interp
+    domainSummaries.push({
+      key: 'bodyComposition',
+      keyValue: `${num(c.fat_pct)}% grasso`,
+      trend: trendArrow(p?.fat_pct, c.fat_pct, false),
+      oneLiner: `Muscolo ${num(c.muscle_kg)} kg · Ossa ${num(c.bone_kg)} kg (stime)`,
+    })
+    sectionPages.push(
+      <SectionPage key="composition"
+        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        introText={REPORT_TEXTS.composition.intro}
+        metrics={[
+          { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: deltaStr(p?.fat_pct, c.fat_pct).replace('.', ','), deltaPositive: deltaPos(p?.fat_pct, c.fat_pct, false) },
+          { label: 'Muscolo', value: `${num(c.muscle_kg)} kg`, delta: deltaStr(p?.muscle_kg, c.muscle_kg).replace('.', ','), deltaPositive: deltaPos(p?.muscle_kg, c.muscle_kg) },
+          { label: 'Ossa', value: `${num(c.bone_kg)} kg` },
+        ]}
+        tableData={composed.map(m => ({
+          Data: fmtDate(m.date), Peso: `${num(m.weight_kg)} kg`, Grasso: `${num(m.composition.fat_pct)}%`,
+          Muscolo: `${num(m.composition.muscle_kg)} kg`, Ossa: `${num(m.composition.bone_kg)} kg`,
+        }))}
+        tableCols={['Data', 'Peso', 'Grasso', 'Muscolo', 'Ossa'].map(k => ({ header: k, key: k }))}
+        interpretationText={interp}
+        visual={<CompositionSection measurement={last} previous={prev} />}
+      />
+    )
+  } else if (sections.includes('bodyComposition') && data.bodyComposition.length > 0) {
     const ms = data.bodyComposition
     const last = ms[0], prev = ms[1]
     const interp = interpret.bodyComposition(ms)
@@ -174,6 +209,33 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         ]}
         interpretationText={interp}
         visual={<BodyCompSection measurement={last} />}
+      />
+    )
+  }
+
+  if (sections.includes('bodyComposition') && data.dexa.length > 0) {
+    const last = data.dexa[0]
+    const value = (v: number | null | undefined, digits: number, unit = '') => v == null ? '-' : `${num(v, digits).replace('−', '-')}${unit}`
+    sectionPages.push(
+      <SectionPage key="dexa"
+        title="Densità Ossea (DEXA)" athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+        introText={REPORT_TEXTS.dexa.intro}
+        metrics={[
+          { label: 'Contenuto minerale', value: value(last.bmc_kg, 2, ' kg') },
+          { label: 'Densità (g/cm²)', value: value(last.bmd_g_cm2, 3) },
+          { label: 'Z-score', value: value(last.z_score, 1) },
+          { label: 'T-score', value: value(last.t_score, 1) },
+        ]}
+        tableData={data.dexa.map(m => ({
+          Data: fmtDate(m.date), Contenuto: value(m.bmc_kg, 2, ' kg'), Densita: value(m.bmd_g_cm2, 3),
+          Z: value(m.z_score, 1), T: value(m.t_score, 1), Note: m.notes ?? '',
+        }))}
+        tableCols={[
+          { header: 'Data', key: 'Data' }, { header: 'Contenuto', key: 'Contenuto' }, { header: 'g/cm²', key: 'Densita' },
+          { header: 'Z-score', key: 'Z' }, { header: 'T-score', key: 'T' }, { header: 'Note', key: 'Note' },
+        ]}
+        interpretationTitle="Come leggere questi valori"
+        interpretationText={REPORT_TEXTS.dexa.reading}
       />
     )
   }

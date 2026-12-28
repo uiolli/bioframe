@@ -60,3 +60,47 @@ describe('DELETE /api/athletes/:id/somatotype/:measId', () => {
     expect(del.status).toBe(204)
   })
 })
+
+describe('composizione in 4 parti nel somatotipo', () => {
+  const FULL = { ...VALID_MEASUREMENT, wrist_cm: 5.6, abdominal_mm: 12, thigh_mm: 11 }
+  const url = () => `/api/athletes/${athleteId}/somatotype`
+
+  it('salva le misure nuove e restituisce la composizione', async () => {
+    await request(app).put(`/api/athletes/${athleteId}`).send({ sex: 'M' })
+    const res = await request(app).post(url()).send(FULL)
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ wrist_cm: 5.6, abdominal_mm: 12, thigh_mm: 11, composition_missing: [] })
+    expect(res.body.composition.bone_kg).toBeGreaterThan(0)
+    const list = await request(app).get(url())
+    expect(list.body[0].composition).toEqual(res.body.composition)
+  })
+
+  it('senza le misure facoltative salva lo stesso e dice che cosa manca', async () => {
+    const res = await request(app).post(url()).send(VALID_MEASUREMENT)
+    expect(res.status).toBe(201)
+    expect(res.body.composition).toBeNull()
+    expect(res.body.composition_missing).toEqual(['sex', 'wrist_cm', 'abdominal_mm', 'thigh_mm'])
+  })
+
+  it('usa il sesso attuale anche per le misurazioni già salvate', async () => {
+    await request(app).post(url()).send(FULL)
+    await request(app).put(`/api/athletes/${athleteId}`).send({ sex: 'F' })
+    const list = await request(app).get(url())
+    expect(list.body[0].composition.fat_pct).toBeCloseTo(12.56, 2)
+  })
+
+  it('aggiorna e può svuotare le misure facoltative', async () => {
+    await request(app).put(`/api/athletes/${athleteId}`).send({ sex: 'M' })
+    const { body } = await request(app).post(url()).send(FULL)
+    const upd = await request(app).put(`${url()}/${body.id}`).send({ ...FULL, thigh_mm: 14 })
+    expect(upd.body.thigh_mm).toBe(14)
+    const cleared = await request(app).put(`${url()}/${body.id}`).send(VALID_MEASUREMENT)
+    expect(cleared.body.wrist_cm).toBeNull()
+    expect(cleared.body.composition_missing).toEqual(['wrist_cm', 'abdominal_mm', 'thigh_mm'])
+  })
+
+  it('rifiuta valori non positivi', async () => {
+    const res = await request(app).post(url()).send({ ...FULL, wrist_cm: 0 })
+    expect(res.status).toBe(400)
+  })
+})

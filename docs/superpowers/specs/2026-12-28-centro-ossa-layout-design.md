@@ -1,6 +1,6 @@
 # Composizione ossea, centro e accesso, nuovo layout — Design
 
-Stato: in attesa di approvazione. Tre fasi indipendenti, ognuna utilizzabile da sola.
+Stato: approvato il 2026-12-28. Tre fasi indipendenti, ognuna utilizzabile da sola.
 
 ## Contesto
 BioFrame è sviluppata da **DevTub** e usata da un centro di preparazione e benessere. Gira in locale su un PC Windows; l'accesso remoto via Tailscale verrà dopo. L'utente ha approvato il prototipo (Riepilogo, palette, composizione) e le tre misure nuove.

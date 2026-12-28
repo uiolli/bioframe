@@ -5,6 +5,7 @@ import { pdf } from '@react-pdf/renderer'
 import { api } from '../api/client'
 import SilhouetteReportOptions from '../components/SilhouetteReportOptions'
 import ReportDocument, { type ReportData, type SilhouetteChoice } from '../lib/pdf/ReportDocument'
+import { withFullComposition } from '../lib/composition'
 import type { Athlete } from '@shared/types'
 
 const SECTION_DEFS: { key: string; label: string }[] = [
@@ -38,6 +39,7 @@ export default function ReportPage() {
     Promise.all([
       api.somatotype.list(athleteId),
       api.bodyComposition.list(athleteId),
+      api.dexa.list(athleteId),
       api.strength.list(athleteId),
       api.endurance.list(athleteId),
       api.flexibility.list(athleteId),
@@ -50,10 +52,11 @@ export default function ReportPage() {
       api.strongfirstSs.list(athleteId),
       api.strongfirstEtk.list(athleteId),
       api.strongfirstPm.list(athleteId),
-    ]).then(([soma, body, str, end, flex, spd, run, anthro, well, sfg1, sfg2, ss, etk, pm]) => {
+    ]).then(([soma, body, dexa, str, end, flex, spd, run, anthro, well, sfg1, sfg2, ss, etk, pm]) => {
       const data = {
         somatotype: soma,
         bodyComposition: body,
+        dexa,
         strength: str,
         endurance: end,
         flexibility: flex,
@@ -67,7 +70,7 @@ export default function ReportPage() {
 
       const avail = new Set<string>()
       if (soma.length > 0) avail.add('somatotype')
-      if (body.length > 0) avail.add('bodyComposition')
+      if (body.length > 0 || dexa.length > 0 || withFullComposition(soma).length > 0) avail.add('bodyComposition')
       if (str.length > 0) avail.add('strength')
       if (end.length > 0) avail.add('endurance')
       if (flex.length > 0) avail.add('flexibility')

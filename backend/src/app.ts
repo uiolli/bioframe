@@ -5,6 +5,7 @@ import type Database from 'better-sqlite3'
 import athletesRouter from './routes/athletes'
 import somatotypeRouter from './routes/somatotype'
 import bodyCompositionRouter from './routes/body-composition'
+import dexaRouter from './routes/dexa'
 import strengthRouter from './routes/strength'
 import enduranceRouter from './routes/endurance'
 import flexibilityRouter from './routes/flexibility'
@@ -34,6 +35,7 @@ export function createApp(db: Database.Database) {
   app.use('/api/athletes', athletesRouter(db))
   app.use('/api/athletes', somatotypeRouter(db))
   app.use('/api/athletes', bodyCompositionRouter(db))
+  app.use('/api/athletes', dexaRouter(db))
   app.use('/api/athletes', strengthRouter(db))
   app.use('/api/athletes', enduranceRouter(db))
   app.use('/api/athletes', flexibilityRouter(db))

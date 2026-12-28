@@ -83,7 +83,7 @@ export default function AthleteProfile() {
       <SectionTabs />
 
       <div className="container" style={{ paddingTop: 24, paddingBottom: 40 }}>
-        <Outlet />
+        <Outlet context={athlete} />
       </div>
     </div>
   )

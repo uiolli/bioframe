@@ -24,6 +24,7 @@ const SCHEMA_SQL = `
     suprailiac_mm    REAL, calf_mm         REAL,
     humerus_cm       REAL, femur_cm        REAL,
     arm_circ_cm      REAL, calf_circ_cm    REAL,
+    wrist_cm         REAL, abdominal_mm    REAL, thigh_mm REAL,
     endo             REAL, meso            REAL, ecto REAL,
     category         TEXT,
     notes            TEXT
@@ -35,6 +36,15 @@ const SCHEMA_SQL = `
     date         TEXT NOT NULL,
     height_cm    REAL, weight_kg    REAL,
     bmi          REAL, body_fat_pct REAL, lean_mass_kg REAL,
+    notes        TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS dexa_measurements (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id   INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    bmc_kg       REAL, bmd_g_cm2    REAL,
+    z_score      REAL, t_score      REAL,
     notes        TEXT
   );
 
@@ -194,6 +204,9 @@ export function initDb(dbPath?: string): Database.Database {
   }
   for (const col of ['shoulders_cm', 'chest_cm']) {
     try { db.exec(`ALTER TABLE anthropometry_measurements ADD COLUMN ${col} REAL`) } catch {}
+  }
+  for (const col of ['wrist_cm', 'abdominal_mm', 'thigh_mm']) {
+    try { db.exec(`ALTER TABLE somatotype_measurements ADD COLUMN ${col} REAL`) } catch {}
   }
   return db
 }

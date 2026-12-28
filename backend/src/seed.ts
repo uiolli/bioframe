@@ -35,6 +35,7 @@ function tv(a: number, b: number, i: number, n: number, j = 0): number {
   return Math.round(v * 10) / 10
 }
 
+function r1(v: number): number { return Math.round(v * 10) / 10 }
 function ri(v: number): number { return Math.round(v) }
 function clamp(v: number, lo: number, hi: number): number { return Math.max(lo, Math.min(hi, v)) }
 
@@ -90,14 +91,14 @@ const START = '2025-05-01'
   })
 
   // Somatotipo
-  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,wrist_cm,abdominal_mm,thigh_mm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
     const w = tv(94, 88, i, 8, 0.4)
     const tr = tv(12, 9, i, 8, 0.3), su = tv(15, 12, i, 8, 0.3)
     const sp = tv(13, 10, i, 8, 0.3), ca = tv(14, 11, i, 8, 0.3)
     const ac = tv(39, 40.5, i, 8, 0.2)
     const r = calcSomatotype({ height_cm: H, weight_kg: w, triceps_mm: tr, subscapular_mm: su, suprailiac_mm: sp, calf_mm: ca, humerus_cm: 7.5, femur_cm: 10.2, arm_circ_cm: ac, calf_circ_cm: 40 })
-    sm.run(id, d, H, w, tr, su, sp, ca, 7.5, 10.2, ac, 40, r.endo, r.meso, r.ecto, r.category)
+    sm.run(id, d, H, w, tr, su, sp, ca, 7.5, 10.2, ac, 40, 5.8, r1(0.36 * (tr + su + sp + ca)), r1(0.31 * (tr + su + sp + ca)), r.endo, r.meso, r.ecto, r.category)
   })
 
   // Endurance (cooper, limitata)
@@ -183,14 +184,14 @@ const START = '2025-05-01'
     st.run(id, d, bw, sq, be, dl, oh, r.squat_rel, r.bench_rel, r.deadlift_rel, r.ohp_rel)
   })
 
-  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,wrist_cm,abdominal_mm,thigh_mm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
     const w = tv(56.5, 54, i, 8, 0.3)
     const tr = tv(11, 9, i, 8, 0.3), su = tv(9, 7, i, 8, 0.2)
     const sp = tv(8, 7, i, 8, 0.2), ca = tv(9, 7, i, 8, 0.2)
     const ac = tv(25.5, 26, i, 8, 0.2)
     const r = calcSomatotype({ height_cm: H, weight_kg: w, triceps_mm: tr, subscapular_mm: su, suprailiac_mm: sp, calf_mm: ca, humerus_cm: 5.8, femur_cm: 8.2, arm_circ_cm: ac, calf_circ_cm: 34 })
-    sm.run(id, d, H, w, tr, su, sp, ca, 5.8, 8.2, ac, 34, r.endo, r.meso, r.ecto, r.category)
+    sm.run(id, d, H, w, tr, su, sp, ca, 5.8, 8.2, ac, 34, 4.5, r1(0.36 * (tr + su + sp + ca)), r1(0.31 * (tr + su + sp + ca)), r.endo, r.meso, r.ecto, r.category)
   })
 
   const en = db.prepare('INSERT INTO endurance_measurements (athlete_id,date,test_type,test_value,vo2max,resting_hr) VALUES (?,?,?,?,?,?)')
@@ -260,14 +261,14 @@ const START = '2025-05-01'
     st.run(id, d, bw, sq, be, dl, oh, r.squat_rel, r.bench_rel, r.deadlift_rel, r.ohp_rel)
   })
 
-  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,wrist_cm,abdominal_mm,thigh_mm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
     const w = tv(82, 85, i, 8, 0.3)
     const tr = tv(9, 8, i, 8, 0.2), su = tv(11, 10, i, 8, 0.2)
     const sp = tv(9, 8, i, 8, 0.2), ca = tv(9, 8, i, 8, 0.2)
     const ac = tv(36, 37.5, i, 8, 0.2)
     const r = calcSomatotype({ height_cm: H, weight_kg: w, triceps_mm: tr, subscapular_mm: su, suprailiac_mm: sp, calf_mm: ca, humerus_cm: 7.2, femur_cm: 9.8, arm_circ_cm: ac, calf_circ_cm: 38 })
-    sm.run(id, d, H, w, tr, su, sp, ca, 7.2, 9.8, ac, 38, r.endo, r.meso, r.ecto, r.category)
+    sm.run(id, d, H, w, tr, su, sp, ca, 7.2, 9.8, ac, 38, 5.6, r1(0.36 * (tr + su + sp + ca)), r1(0.31 * (tr + su + sp + ca)), r.endo, r.meso, r.ecto, r.category)
   })
 
   const en = db.prepare('INSERT INTO endurance_measurements (athlete_id,date,test_type,test_value,vo2max,resting_hr) VALUES (?,?,?,?,?,?)')
@@ -366,14 +367,14 @@ const START = '2025-05-01'
     st.run(id, d, bw, sq, be, dl, oh, r.squat_rel, r.bench_rel, r.deadlift_rel, r.ohp_rel)
   })
 
-  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,wrist_cm,abdominal_mm,thigh_mm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
     const w = tv(65, 63, i, 8, 0.3)
     const tr = tv(13, 11, i, 8, 0.3), su = tv(11, 9, i, 8, 0.2)
     const sp = tv(10, 8, i, 8, 0.2), ca = tv(11, 9, i, 8, 0.2)
     const ac = tv(27, 27.5, i, 8, 0.2)
     const r = calcSomatotype({ height_cm: H, weight_kg: w, triceps_mm: tr, subscapular_mm: su, suprailiac_mm: sp, calf_mm: ca, humerus_cm: 6.0, femur_cm: 8.8, arm_circ_cm: ac, calf_circ_cm: 36 })
-    sm.run(id, d, H, w, tr, su, sp, ca, 6.0, 8.8, ac, 36, r.endo, r.meso, r.ecto, r.category)
+    sm.run(id, d, H, w, tr, su, sp, ca, 6.0, 8.8, ac, 36, 4.7, r1(0.36 * (tr + su + sp + ca)), r1(0.31 * (tr + su + sp + ca)), r.endo, r.meso, r.ecto, r.category)
   })
 
   const en = db.prepare('INSERT INTO endurance_measurements (athlete_id,date,test_type,test_value,vo2max,resting_hr) VALUES (?,?,?,?,?,?)')
@@ -443,14 +444,14 @@ const START = '2025-05-01'
     st.run(id, d, bw, sq, be, dl, oh, r.squat_rel, r.bench_rel, r.deadlift_rel, r.ohp_rel)
   })
 
-  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const sm = db.prepare('INSERT INTO somatotype_measurements (athlete_id,date,height_cm,weight_kg,triceps_mm,subscapular_mm,suprailiac_mm,calf_mm,humerus_cm,femur_cm,arm_circ_cm,calf_circ_cm,wrist_cm,abdominal_mm,thigh_mm,endo,meso,ecto,category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   seq(START, 8, 46).forEach((d, i) => {
     const w = tv(68, 74, i, 8, 0.3)
     const tr = tv(10, 8, i, 8, 0.2), su = tv(9, 8, i, 8, 0.2)
     const sp = tv(8, 7, i, 8, 0.2), ca = tv(9, 7, i, 8, 0.2)
     const ac = tv(30, 33, i, 8, 0.3)
     const r = calcSomatotype({ height_cm: H, weight_kg: w, triceps_mm: tr, subscapular_mm: su, suprailiac_mm: sp, calf_mm: ca, humerus_cm: 6.8, femur_cm: 9.4, arm_circ_cm: ac, calf_circ_cm: 36 })
-    sm.run(id, d, H, w, tr, su, sp, ca, 6.8, 9.4, ac, 36, r.endo, r.meso, r.ecto, r.category)
+    sm.run(id, d, H, w, tr, su, sp, ca, 6.8, 9.4, ac, 36, 5.3, r1(0.36 * (tr + su + sp + ca)), r1(0.31 * (tr + su + sp + ca)), r.endo, r.meso, r.ecto, r.category)
   })
 
   const en = db.prepare('INSERT INTO endurance_measurements (athlete_id,date,test_type,test_value,vo2max,resting_hr) VALUES (?,?,?,?,?,?)')
