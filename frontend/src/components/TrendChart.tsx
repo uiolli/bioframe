@@ -8,7 +8,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 
 export interface Series {
   label: string
-  data: number[]
+  data: (number | null)[]
   color: string
 }
 
@@ -31,6 +31,7 @@ export default function TrendChart({ dates, series, yLabel }: Props) {
       pointBackgroundColor: s.color,
       tension: 0.3,
       pointRadius: 4,
+      spanGaps: true, // unisce i punti oltre le misurazioni senza valore
     })),
   }
 

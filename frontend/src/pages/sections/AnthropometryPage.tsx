@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { AnthropometryMeasurement, NewAnthropometryMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -104,9 +105,9 @@ export default function AnthropometryPage() {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
         <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'Vita (cm)', data: [...measurements].reverse().map(m => m.waist_cm ?? 0).filter(Boolean), color: '#26c6da' },
-          { label: 'Fianchi (cm)', data: [...measurements].reverse().map(m => m.hips_cm ?? 0).filter(Boolean), color: '#f0b040' },
-          { label: 'Braccio (cm)', data: [...measurements].reverse().map(m => m.arm_cm ?? 0).filter(Boolean), color: '#4a8fdd' },
+          { label: 'Vita (cm)', data: trendData(measurements, m => m.waist_cm), color: '#26c6da' },
+          { label: 'Fianchi (cm)', data: trendData(measurements, m => m.hips_cm), color: '#f0b040' },
+          { label: 'Braccio (cm)', data: trendData(measurements, m => m.arm_cm), color: '#4a8fdd' },
         ]} />
       )}
     </div>

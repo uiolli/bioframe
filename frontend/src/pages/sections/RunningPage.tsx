@@ -6,6 +6,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { RunningMeasurement, NewRunningMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -516,9 +517,9 @@ export default function RunningPage() {
           <TrendChart
             dates={dates}
             series={[
-              { label: 'FC max',            data: [...measurements].reverse().map(m => m.fc_max ?? 0).filter(Boolean),              color: '#e05252' },
-              { label: 'Soglia aerobica',   data: [...measurements].reverse().map(m => m.threshold_aerobic ?? 0).filter(Boolean),  color: '#50c860' },
-              { label: 'Soglia anaerobica', data: [...measurements].reverse().map(m => m.threshold_anaerobic ?? 0).filter(Boolean),color: '#f0b040' },
+              { label: 'FC max',            data: trendData(measurements, m => m.fc_max),              color: '#e05252' },
+              { label: 'Soglia aerobica',   data: trendData(measurements, m => m.threshold_aerobic),  color: '#50c860' },
+              { label: 'Soglia anaerobica', data: trendData(measurements, m => m.threshold_anaerobic),color: '#f0b040' },
             ]}
           />
           <DistancesChart measurements={measurements} />

@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { StrengthMeasurement, NewStrengthMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -99,9 +100,9 @@ export default function StrengthPage() {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
         <TrendChart dates={dates} series={[
-          { label: 'Squat rel.', data: [...measurements].reverse().map(m => m.squat_rel ?? 0).filter(Boolean), color: '#f0b040' },
-          { label: 'Panca rel.', data: [...measurements].reverse().map(m => m.bench_rel ?? 0).filter(Boolean), color: '#4a8fdd' },
-          { label: 'Stacco rel.', data: [...measurements].reverse().map(m => m.deadlift_rel ?? 0).filter(Boolean), color: '#e05252' },
+          { label: 'Squat rel.', data: trendData(measurements, m => m.squat_rel), color: '#f0b040' },
+          { label: 'Panca rel.', data: trendData(measurements, m => m.bench_rel), color: '#4a8fdd' },
+          { label: 'Stacco rel.', data: trendData(measurements, m => m.deadlift_rel), color: '#e05252' },
         ]} yLabel="kg/BW" />
       )}
     </div>

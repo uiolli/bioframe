@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { EnduranceMeasurement, NewEnduranceMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -99,7 +100,7 @@ export default function EndurancePage() {
       {view === 'charts' && (
         <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
           { label: 'VO₂max', data: [...measurements].reverse().map(m => m.vo2max), color: '#4CAF50' },
-          { label: 'FC riposo', data: [...measurements].reverse().map(m => m.resting_hr ?? 0).filter(Boolean), color: '#e05252' },
+          { label: 'FC riposo', data: trendData(measurements, m => m.resting_hr), color: '#e05252' },
         ]} yLabel="ml/kg/min / bpm" />
       )}
     </div>

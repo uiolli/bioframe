@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { SpeedMeasurement, NewSpeedMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -114,8 +115,8 @@ export default function SpeedPage() {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
         <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'CMJ (cm)', data: [...measurements].reverse().map(m => m.vertical_jump_cm ?? 0).filter(Boolean), color: '#ff9800' },
-          { label: 'Watt stimati', data: [...measurements].reverse().map(m => m.watts_estimated ?? 0).filter(Boolean), color: '#f0b040' },
+          { label: 'CMJ (cm)', data: trendData(measurements, m => m.vertical_jump_cm), color: '#ff9800' },
+          { label: 'Watt stimati', data: trendData(measurements, m => m.watts_estimated), color: '#f0b040' },
         ]} />
       )}
     </div>

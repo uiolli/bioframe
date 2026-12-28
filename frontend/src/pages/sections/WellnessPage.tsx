@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
+import { trendData } from '../../lib/trendData'
 import type { WellnessMeasurement, NewWellnessMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
@@ -96,9 +97,9 @@ export default function WellnessPage() {
       {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
       {view === 'charts' && (
         <TrendChart dates={[...measurements].reverse().map(m => m.date)} series={[
-          { label: 'HRV (ms)', data: [...measurements].reverse().map(m => m.hrv_ms ?? 0).filter(Boolean), color: '#ef9a9a' },
-          { label: 'Prontezza', data: [...measurements].reverse().map(m => m.readiness_score ?? 0).filter(Boolean), color: '#4CAF50' },
-          { label: 'RPE', data: [...measurements].reverse().map(m => m.rpe ?? 0).filter(Boolean), color: '#e05252' },
+          { label: 'HRV (ms)', data: trendData(measurements, m => m.hrv_ms), color: '#ef9a9a' },
+          { label: 'Prontezza', data: trendData(measurements, m => m.readiness_score), color: '#4CAF50' },
+          { label: 'RPE', data: trendData(measurements, m => m.rpe), color: '#e05252' },
         ]} />
       )}
     </div>
