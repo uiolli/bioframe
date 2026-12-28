@@ -49,7 +49,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   if (offline && !status) {
     return (
       <div className="container" style={{ paddingTop: 80, textAlign: 'center' }}>
-        <p style={{ marginBottom: 16 }}>BioFrame non risponde. Controlla che il programma sia avviato, poi riprova.</p>
+        <p style={{ marginBottom: 16 }}>BioFrame non risponde. Riprova tra un minuto; se continua, controlla che il computer del centro sia acceso o riavvialo.</p>
         <button className="btn btn-primary" onClick={reload}>Riprova</button>
       </div>
     )

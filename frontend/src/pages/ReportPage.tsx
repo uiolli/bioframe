@@ -106,7 +106,7 @@ export default function ReportPage() {
       a.href = url
       a.download = `bioframe-report-${athlete.name.toLowerCase().replace(/\s+/g, '-')}-${reportDate}.pdf`
       a.click()
-      URL.revokeObjectURL(url)
+      setTimeout(() => URL.revokeObjectURL(url), 60_000) // Safari può leggere il file dopo il clic
     } catch (e) {
       console.error(e)
       setError('Il PDF non è stato creato. Riprova; se succede ancora, prova a togliere qualche sezione.')

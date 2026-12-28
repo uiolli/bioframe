@@ -22,7 +22,7 @@ import { describeApiError } from '../lib/apiError'
 /** Emesso quando il server non riconosce più la sessione. */
 export const SESSION_EXPIRED = 'bioframe:session-expired'
 
-const NO_ANSWER = 'BioFrame non risponde. Controlla che il programma sia avviato.'
+const NO_ANSWER = 'BioFrame non risponde. Riprova tra un minuto; se continua, controlla che il computer del centro sia acceso o riavvialo.'
 
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts })
