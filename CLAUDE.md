@@ -21,6 +21,7 @@ npm run dev          # tsx watch src/index.ts
 npm run build        # tsc
 npm test             # vitest run (all tests)
 npm run test:watch   # vitest in watch mode
+npm run seed         # demo data; refuses if athletes exist (-- --force wipes them)
 ```
 
 ### Frontend only
@@ -28,6 +29,7 @@ npm run test:watch   # vitest in watch mode
 cd frontend
 npm run dev          # vite dev server
 npm run build        # tsc + vite build
+npm test             # vitest run (pure functions, tests in frontend/tests/)
 ```
 
 ### Running a single test file

@@ -56,6 +56,21 @@ npm test          # vitest run — test API contro DB in-memory
 npm run test:watch
 ```
 
+```bash
+cd frontend
+npm test          # vitest run — funzioni pure del frontend
+```
+
+---
+
+## Dati demo
+
+```bash
+cd backend
+npm run seed              # crea 5 atleti demo, solo se il database non contiene atleti
+npm run seed -- --force   # ELIMINA tutti gli atleti esistenti e ricrea i dati demo
+```
+
 ---
 
 ## Struttura del progetto
