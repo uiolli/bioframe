@@ -6,10 +6,14 @@ import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendChart from '../../components/TrendChart'
 import RadarChart from '../../lib/RadarChart'
+import SkinfoldRadar from '../../lib/SkinfoldRadar'
 import Somatochart from '../../lib/Somatochart'
+import BodySilhouette from '../../lib/BodySilhouette'
+import SomatochartSports from '../../lib/SomatochartSports'
 import type { SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
+type Sex = 'M' | 'F' | null
 
 const EMPTY_FORM: NewSomatotypeMeasurement = {
   date: new Date().toISOString().split('T')[0],
@@ -30,6 +34,7 @@ export default function SomatotypePage() {
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
   const [measurements, setMeasurements] = useState<SomatotypeMeasurement[]>([])
+  const [sex, setSex] = useState<Sex>(null)
   const [form, setForm] = useState<NewSomatotypeMeasurement>(EMPTY_FORM)
   const [editId, setEditId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
@@ -37,6 +42,7 @@ export default function SomatotypePage() {
 
   useEffect(() => {
     api.somatotype.list(athleteId).then(setMeasurements)
+    api.athletes.get(athleteId).then(a => setSex((a.sex as Sex) ?? null))
   }, [athleteId])
 
   const setF = (k: keyof NewSomatotypeMeasurement) =>
@@ -158,6 +164,8 @@ export default function SomatotypePage() {
 
       {view === 'charts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+          {/* 1 — Andamento temporale Endo / Meso / Ecto */}
           <TrendChart
             dates={dates}
             series={[
@@ -166,17 +174,61 @@ export default function SomatotypePage() {
               { label: 'Ectomorfia', data: [...measurements].reverse().map(m => m.ecto), color: '#4a8fdd' },
             ]}
           />
+
           {latest && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-              <div className="card">
-                <div className="label" style={{ marginBottom: 12 }}>Radar Chart</div>
-                <RadarChart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
+            <>
+              {/* 2 — Due radar chart sulla stessa riga */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                <div className="card">
+                  <div className="label" style={{ marginBottom: 12 }}>Radar Somatotipo</div>
+                  <RadarChart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
+                </div>
+                <div className="card">
+                  <div className="label" style={{ marginBottom: 12 }}>Radar Pliche Cutanee (mm)</div>
+                  <SkinfoldRadar
+                    triceps_mm={latest.triceps_mm}
+                    subscapular_mm={latest.subscapular_mm}
+                    suprailiac_mm={latest.suprailiac_mm}
+                    calf_mm={latest.calf_mm}
+                  />
+                </div>
               </div>
-              <div className="card">
-                <div className="label" style={{ marginBottom: 12 }}>Somatochart</div>
-                <Somatochart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
+
+              {/* 3 — Andamento temporale circonferenze braccio e polpaccio */}
+              {(() => {
+                const limb = [...measurements].reverse().filter(
+                  m => (m.arm_circ_cm ?? 0) > 0 || (m.calf_circ_cm ?? 0) > 0
+                )
+                if (limb.length < 2) return null
+                return (
+                  <TrendChart
+                    dates={limb.map(m => m.date)}
+                    series={[
+                      { label: 'Braccio (cm)',   data: limb.map(m => m.arm_circ_cm  ?? 0), color: '#f0b040' },
+                      { label: 'Polpaccio (cm)', data: limb.map(m => m.calf_circ_cm ?? 0), color: '#4a8fdd' },
+                    ]}
+                    yLabel="cm"
+                  />
+                )
+              })()}
+
+              {/* 4 — Somatochart e silhouette sulla stessa riga */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                <div className="card">
+                  <div className="label" style={{ marginBottom: 12 }}>Somatochart</div>
+                  <Somatochart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
+                </div>
+                <div className="card" style={{ textAlign: 'center' }}>
+                  <div className="label" style={{ marginBottom: 16 }}>Silhouette — {latest.category}</div>
+                  <BodySilhouette category={latest.category} sex={sex} />
+                </div>
               </div>
-            </div>
+
+              {/* 5 — Sport consigliati */}
+              <div className="card">
+                <SomatochartSports endo={latest.endo} meso={latest.meso} ecto={latest.ecto} category={latest.category} />
+              </div>
+            </>
           )}
         </div>
       )}

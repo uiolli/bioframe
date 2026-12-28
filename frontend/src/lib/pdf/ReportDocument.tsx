@@ -119,7 +119,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
           { header: 'Categoria', key: 'Categoria' },
         ]}
         interpretationText={interp}
-        visual={<SomatotypeSection measurement={last} />}
+        visual={<SomatotypeSection measurement={last} sex={athlete.sex} />}
       />
     )
   }

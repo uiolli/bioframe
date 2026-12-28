@@ -1,11 +1,11 @@
 interface Props { endo: number; meso: number; ecto: number }
 
 export default function Somatochart({ endo, meso, ecto }: Props) {
-  const W = 400, H = 360, PAD = 40
+  const W = 420, H = 390
   const TRI = {
-    endo: { x: PAD, y: H - PAD },
-    meso: { x: W / 2, y: PAD },
-    ecto: { x: W - PAD, y: H - PAD },
+    endo: { x: 80,  y: 342 },
+    meso: { x: 210, y: 38  },
+    ecto: { x: 340, y: 342 },
   }
 
   const sum = endo + meso + ecto || 1
@@ -15,7 +15,7 @@ export default function Somatochart({ endo, meso, ecto }: Props) {
   const py = e * TRI.endo.y + m * TRI.meso.y + ec * TRI.ecto.y
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', maxWidth: 400 }}>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%' }}>
       <polygon
         points={`${TRI.endo.x},${TRI.endo.y} ${TRI.meso.x},${TRI.meso.y} ${TRI.ecto.x},${TRI.ecto.y}`}
         fill="none" stroke="#2a2a35" strokeWidth={1.5}
@@ -30,9 +30,9 @@ export default function Somatochart({ endo, meso, ecto }: Props) {
           fill="none" stroke="#2a2a35" strokeWidth={0.5}
         />
       ))}
-      <text x={TRI.endo.x - 8} y={TRI.endo.y + 18} textAnchor="end" fill="#e05252" fontSize={13} fontWeight={600}>ENDOMORFIA</text>
-      <text x={TRI.meso.x} y={TRI.meso.y - 12} textAnchor="middle" fill="#f0b040" fontSize={13} fontWeight={600}>MESOMORFIA</text>
-      <text x={TRI.ecto.x + 8} y={TRI.ecto.y + 18} textAnchor="start" fill="#4a8fdd" fontSize={13} fontWeight={600}>ECTOMORFIA</text>
+      <text x={80}  y={370} textAnchor="middle" fill="#e05252" fontSize={12} fontWeight={700}>ENDOMORFIA</text>
+      <text x={210} y={22}  textAnchor="middle" fill="#f0b040" fontSize={12} fontWeight={700}>MESOMORFIA</text>
+      <text x={340} y={370} textAnchor="middle" fill="#4a8fdd" fontSize={12} fontWeight={700}>ECTOMORFIA</text>
       <circle cx={px} cy={py} r={7} fill="#f0b040" />
       <circle cx={px} cy={py} r={4} fill="#fff" />
     </svg>
