@@ -63,13 +63,18 @@ const SCHEMA_SQL = `
   );
 
   CREATE TABLE IF NOT EXISTS flexibility_measurements (
-    id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    athlete_id        INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
-    date              TEXT NOT NULL,
-    sit_reach_cm      REAL,
-    hip_mobility      INTEGER,
-    shoulder_mobility INTEGER,
-    notes             TEXT
+    id                       INTEGER PRIMARY KEY AUTOINCREMENT,
+    athlete_id               INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    date                     TEXT NOT NULL,
+    sit_reach_cm             REAL,
+    back_scratch_cm          REAL,
+    straight_leg_raise_deg   REAL,
+    thomas_test_score        INTEGER,
+    lunge_test_cm            REAL,
+    deep_squat_score         INTEGER,
+    hip_mobility             INTEGER,
+    shoulder_mobility        INTEGER,
+    notes                    TEXT
   );
 
   CREATE TABLE IF NOT EXISTS speed_measurements (
@@ -178,6 +183,13 @@ export function initDb(dbPath?: string): Database.Database {
   // Migrate existing speed_measurements tables that pre-date the 100m/400m columns
   for (const col of ['sprint_100m_s', 'sprint_400m_s']) {
     try { db.exec(`ALTER TABLE speed_measurements ADD COLUMN ${col} REAL`) } catch {}
+  }
+  // Migrate flexibility_measurements with new named tests
+  for (const [col, type] of [
+    ['back_scratch_cm', 'REAL'], ['straight_leg_raise_deg', 'REAL'],
+    ['thomas_test_score', 'INTEGER'], ['lunge_test_cm', 'REAL'], ['deep_squat_score', 'INTEGER'],
+  ] as [string, string][]) {
+    try { db.exec(`ALTER TABLE flexibility_measurements ADD COLUMN ${col} ${type}`) } catch {}
   }
   return db
 }

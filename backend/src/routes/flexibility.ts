@@ -5,8 +5,11 @@ import type Database from 'better-sqlite3'
 const schema = z.object({
   date: z.string(),
   sit_reach_cm: z.number().optional(),
-  hip_mobility: z.number().int().min(1).max(5).optional(),
-  shoulder_mobility: z.number().int().min(1).max(5).optional(),
+  back_scratch_cm: z.number().optional(),
+  straight_leg_raise_deg: z.number().optional(),
+  thomas_test_score: z.number().int().min(0).max(3).optional(),
+  lunge_test_cm: z.number().optional(),
+  deep_squat_score: z.number().int().min(0).max(3).optional(),
   notes: z.string().optional(),
 })
 
@@ -24,9 +27,16 @@ export default function flexibilityRouter(db: Database.Database): Router {
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
     const d = parse.data
     const result = db.prepare(`
-      INSERT INTO flexibility_measurements (athlete_id, date, sit_reach_cm, hip_mobility, shoulder_mobility, notes)
-      VALUES (?,?,?,?,?,?)
-    `).run(req.params.athleteId, d.date, d.sit_reach_cm ?? null, d.hip_mobility ?? null, d.shoulder_mobility ?? null, d.notes ?? null)
+      INSERT INTO flexibility_measurements
+        (athlete_id, date, sit_reach_cm, back_scratch_cm, straight_leg_raise_deg,
+         thomas_test_score, lunge_test_cm, deep_squat_score, notes)
+      VALUES (?,?,?,?,?,?,?,?,?)
+    `).run(
+      req.params.athleteId, d.date,
+      d.sit_reach_cm ?? null, d.back_scratch_cm ?? null, d.straight_leg_raise_deg ?? null,
+      d.thomas_test_score ?? null, d.lunge_test_cm ?? null, d.deep_squat_score ?? null,
+      d.notes ?? null
+    )
     res.status(201).json(db.prepare('SELECT * FROM flexibility_measurements WHERE id = ?').get(result.lastInsertRowid))
   })
 
@@ -35,9 +45,17 @@ export default function flexibilityRouter(db: Database.Database): Router {
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
     const d = parse.data
     const result = db.prepare(`
-      UPDATE flexibility_measurements SET date=?, sit_reach_cm=?, hip_mobility=?, shoulder_mobility=?, notes=?
+      UPDATE flexibility_measurements SET
+        date=?, sit_reach_cm=?, back_scratch_cm=?, straight_leg_raise_deg=?,
+        thomas_test_score=?, lunge_test_cm=?, deep_squat_score=?, notes=?
       WHERE id=? AND athlete_id=?
-    `).run(d.date, d.sit_reach_cm ?? null, d.hip_mobility ?? null, d.shoulder_mobility ?? null, d.notes ?? null, req.params.id, req.params.athleteId)
+    `).run(
+      d.date,
+      d.sit_reach_cm ?? null, d.back_scratch_cm ?? null, d.straight_leg_raise_deg ?? null,
+      d.thomas_test_score ?? null, d.lunge_test_cm ?? null, d.deep_squat_score ?? null,
+      d.notes ?? null,
+      req.params.id, req.params.athleteId
+    )
     if (result.changes === 0) return res.status(404).json({ error: 'Non trovato' })
     res.json(db.prepare('SELECT * FROM flexibility_measurements WHERE id = ?').get(req.params.id))
   })

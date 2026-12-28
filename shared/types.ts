@@ -81,12 +81,17 @@ export interface FlexibilityMeasurement {
   id: number
   athlete_id: number
   date: string
-  sit_reach_cm?: number
-  hip_mobility?: number       // 1–5
-  shoulder_mobility?: number  // 1–5
+  sit_reach_cm?: number           // Sit and Reach (cm)
+  back_scratch_cm?: number        // Back Scratch (cm, + overlap / - gap)
+  straight_leg_raise_deg?: number // Straight Leg Raise (°)
+  thomas_test_score?: number      // Thomas Test (0–3)
+  lunge_test_cm?: number          // Weight-bearing Lunge Test (cm)
+  deep_squat_score?: number       // Deep Squat (0–3 FMS)
+  hip_mobility?: number           // legacy 1–5
+  shoulder_mobility?: number      // legacy 1–5
   notes?: string
 }
-export type NewFlexibilityMeasurement = Omit<FlexibilityMeasurement, 'id' | 'athlete_id'>
+export type NewFlexibilityMeasurement = Omit<FlexibilityMeasurement, 'id' | 'athlete_id' | 'hip_mobility' | 'shoulder_mobility'>
 
 export interface SpeedMeasurement {
   id: number
