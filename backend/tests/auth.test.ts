@@ -221,7 +221,7 @@ describe('frontend sullo stesso indirizzo', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bioframe-web-'))
     try {
       fs.writeFileSync(path.join(dir, 'index.html'), '<title>BioFrame</title>')
-      const web = createApp(db, dir)
+      const web = createApp(db, { frontendDir: dir })
       for (const url of ['/', '/athletes/3/strength']) expect((await request(web).get(url)).text).toContain('BioFrame')
       expect((await request(web).get('/api/athletes')).status).toBe(401)
     } finally { fs.rmSync(dir, { recursive: true, force: true }) }

@@ -65,7 +65,24 @@ npm test          # vitest run — funzioni pure del frontend
 
 ---
 
-## Dati demo
+## Installer per Windows
+
+```bash
+cd desktop
+npm install                # la prima volta
+npm run test:backend       # test con le versioni che si distribuiscono
+npm run dist               # crea desktop/release/BioFrame-Setup-<versione>.exe
+```
+
+Il pacchetto non contiene dati: il database nasce al primo avvio in `%APPDATA%\BioFrame\dati` e resta anche dopo un aggiornamento o la disinstallazione. Per una nuova versione cambia `version` in `desktop/package.json`.
+
+La guida per chi usa il programma è `frontend/public/guida.html`; nell'app si apre con F1.
+
+---
+
+## Dati di esempio
+
+Si caricano e si tolgono dall'app: ultimo passo della prima configurazione, oppure Impostazioni, scheda Dati. In alternativa, da riga di comando:
 
 ```bash
 cd backend
@@ -81,6 +98,7 @@ npm run seed -- --force   # ELIMINA tutti gli atleti esistenti e ricrea i dati d
 backend/     Express + TypeScript + better-sqlite3 (SQLite)
 frontend/    React + TypeScript + Vite + Chart.js
 shared/      types.ts — tipi condivisi tra backend e frontend
+desktop/     finestra Electron e installer per Windows
 ```
 
 Per i dettagli architetturali (pattern delle route, calcoli derivati, struttura frontend) vedi [CLAUDE.md](CLAUDE.md).

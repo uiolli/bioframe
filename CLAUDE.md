@@ -21,7 +21,7 @@ npm run dev          # tsx watch src/index.ts
 npm run build        # tsc
 npm test             # vitest run (all tests)
 npm run test:watch   # vitest in watch mode
-npm run seed         # demo data; refuses if athletes exist (-- --force wipes them)
+npm run seed         # sample data; refuses if athletes exist (-- --force wipes them)
 ```
 
 ### Frontend only
@@ -31,6 +31,15 @@ npm run dev          # vite dev server
 npm run build        # tsc + vite build
 npm test             # vitest run (pure functions, tests in frontend/tests/)
 ```
+
+### Windows installer (`desktop/`, own `npm install`)
+```
+cd desktop
+npm start             # builds backend + frontend into app/ and opens the Electron window
+npm run test:backend  # backend tests inside Electron, with the SQLite version that ships
+npm run dist          # release/BioFrame-Setup-<version>.exe
+```
+Set `BIOFRAME_DATA=<folder>` to try the app without touching the installed data.
 
 ### Running a single test file
 ```
@@ -45,13 +54,14 @@ npx vitest run tests/somatotype.test.ts
 backend/     Express + TypeScript + better-sqlite3 (SQLite)
 frontend/    React + TypeScript + Vite + Chart.js
 shared/      types.ts — the single source of truth for all data shapes
+desktop/     Electron shell + electron-builder (NSIS) for the Windows installer
 ```
 
 The frontend imports shared types via the `@shared` alias (configured in `vite.config.ts` → `../shared`). The backend includes `../shared/**/*` in its `tsconfig.json` includes.
 
 ### Backend structure (`backend/src/`)
 
-- `index.ts` — starts the HTTP server on port 3001
+- `index.ts` — development entry, port 3001; `server.ts` — `startServer()`, shared with the desktop app (127.0.0.1 only, daily backup)
 - `app.ts` — creates the Express app, mounts all routers under `/api/athletes`
 - `db/schema.ts` — initializes the SQLite database with `initDb()`, accepts an optional path (defaults to `backend/bioframe.db`; tests pass `':memory:'`)
 - `routes/<domain>.ts` — one router per measurement domain; validates input with Zod, delegates derived value computation to `calculations/`, then writes to SQLite with prepared statements
@@ -82,6 +92,16 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 - Roles: `admin` (center, users, athlete deletion) and `operator`. The last admin cannot be removed or demoted
 - `routes/center.ts` — the center using the app (name, contacts, logo), shown in the top bar, login page and PDF footers
 - Frontend: `session/SessionContext.tsx` shows the first-run setup, the login page or the app; use `useSession()` for user and center
+
+### Sample data and backups
+
+- `athletes.demo = 1` marks sample athletes. `demo.ts`: `loadDemo` (series from `seed.ts`, shifted to end a few days ago), `completeDemo` (fills only empty fields), `removeDemo`. When a domain gets a new field, fill it in `completeDemo` too
+- `backup.ts`: one copy a day (last 30), download, restore (all or nothing, current data set aside first, copies from newer versions refused). A new table is copied automatically
+- `routes/data.ts` exposes both under `/api/data`, admin only; UI in `pages/DataTab.tsx` and `session/DemoQuestion.tsx` (last step of the first setup)
+
+### Desktop app (`desktop/main.js`)
+
+Runs the compiled backend inside Electron on 127.0.0.1:48731 (a free port if busy). Data in `%APPDATA%/BioFrame/dati`, copies in `%APPDATA%/BioFrame/copie`: never in the program folder, kept on update and uninstall. It ships better-sqlite3 13 (any Electron), while `backend/` stays on 9 for Node 20: run `test:backend` before a release. The user guide is `frontend/public/guida.html`: update it when the UI changes.
 
 ### Frontend structure (`frontend/src/`)
 

@@ -1,5 +1,5 @@
 import type {
-  AppStatus, Center, Role, SessionUser, UserAccount,
+  AppStatus, Center, DataInfo, Role, SessionUser, UserAccount,
   Athlete, NewAthlete, AthleteChanges, MeasurementSession, NewMeasurementSession,
   SomatotypeMeasurement, NewSomatotypeMeasurement,
   BodyCompositionMeasurement, NewBodyCompositionMeasurement,
@@ -50,6 +50,12 @@ export const api = {
   center: {
     get: () => req<Center>('/api/center'),
     update: (d: Center) => req<Center>('/api/center', body('PUT', d)),
+  },
+  data: {
+    info: () => req<DataInfo>('/api/data'),
+    loadDemo: () => req<{ demo: number }>('/api/data/demo', { method: 'POST' }),
+    removeDemo: () => req<void>('/api/data/demo', { method: 'DELETE' }),
+    restore: (file: File) => req<void>('/api/data/restore', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file }),
   },
   users: {
     list: () => req<UserAccount[]>('/api/users'),

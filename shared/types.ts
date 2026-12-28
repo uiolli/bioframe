@@ -23,6 +23,12 @@ export interface AppStatus {
   center: Pick<Center, 'name' | 'logo'> | null
 }
 
+/** Dati di esempio presenti e cartella delle copie automatiche. */
+export interface DataInfo {
+  demo: number
+  backup_dir: string | null
+}
+
 export interface Athlete {
   id: number
   name: string
@@ -30,10 +36,11 @@ export interface Athlete {
   sex?: 'M' | 'F'
   sport?: string
   notes?: string
+  demo?: 0 | 1               // 1 = atleta di esempio
   created_at: string
   sections_count?: number    // calcolato, solo in GET lista
 }
-export type NewAthlete = Omit<Athlete, 'id' | 'created_at' | 'sections_count'>
+export type NewAthlete = Omit<Athlete, 'id' | 'demo' | 'created_at' | 'sections_count'>
 /** Un testo vuoto cancella il valore salvato. */
 export type AthleteChanges = Partial<Omit<NewAthlete, 'sex'>> & { sex?: 'M' | 'F' | '' }
 

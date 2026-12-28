@@ -6,6 +6,7 @@ import { errorText, passwordProblem } from '../lib/password'
 import CenterFields from '../session/CenterFields'
 import PasswordFields from '../session/PasswordFields'
 import RecoveryCode from '../session/RecoveryCode'
+import DataTab from './DataTab'
 import { useSession } from '../session/SessionContext'
 import type { Center, Role, UserAccount } from '@shared/types'
 
@@ -197,7 +198,7 @@ function AccessTab() {
 export default function SettingsPage() {
   const { user } = useSession()
   const [tab, setTab] = useState('center')
-  const tabs = [['center', 'Centro'], ...(user.role === 'admin' ? [['users', 'Utenti']] : []), ['access', 'Il mio accesso']]
+  const tabs = [['center', 'Centro'], ...(user.role === 'admin' ? [['users', 'Utenti'], ['data', 'Dati']] : []), ['access', 'Il mio accesso']]
   return (
     <div>
       <TopBar back="/" />
@@ -210,6 +211,7 @@ export default function SettingsPage() {
         </div>
         {tab === 'center' && <CenterTab />}
         {tab === 'users' && user.role === 'admin' && <UsersTab />}
+        {tab === 'data' && user.role === 'admin' && <DataTab />}
         {tab === 'access' && <AccessTab />}
       </div>
     </div>

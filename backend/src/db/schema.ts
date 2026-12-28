@@ -11,6 +11,7 @@ const SCHEMA_SQL = `
     sex        TEXT CHECK(sex IN ('M','F')),
     sport      TEXT,
     notes      TEXT,
+    demo       INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
   );
@@ -217,6 +218,13 @@ const SCHEMA_SQL = `
 export function initDb(dbPath?: string): Database.Database {
   const resolvedPath = dbPath ?? path.join(process.cwd(), 'bioframe.db')
   const db = new Database(resolvedPath)
+  try { return prepareDb(db) } catch (err) {
+    db.close() // altrimenti il file resta bloccato
+    throw err
+  }
+}
+
+function prepareDb(db: Database.Database): Database.Database {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(SCHEMA_SQL)
@@ -238,5 +246,7 @@ export function initDb(dbPath?: string): Database.Database {
   for (const col of ['wrist_cm', 'abdominal_mm', 'thigh_mm']) {
     try { db.exec(`ALTER TABLE somatotype_measurements ADD COLUMN ${col} REAL`) } catch {}
   }
+  // 1 = atleta di esempio: si può togliere tutto insieme dalle Impostazioni
+  try { db.exec('ALTER TABLE athletes ADD COLUMN demo INTEGER NOT NULL DEFAULT 0') } catch {}
   return db
 }

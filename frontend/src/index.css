@@ -101,6 +101,7 @@ a { color: inherit; text-decoration: none; }
 .topbar-user { font-size: 0.82rem; color: var(--text-secondary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .topbar-user { display: none; } }
 .stack { display: flex; flex-direction: column; gap: 14px; }
+.demo-tag { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.72rem; font-weight: 500; color: var(--text-secondary); }
 .hint { font-size: 0.84rem; color: var(--text-secondary); line-height: 1.5; }
 .form-error { font-size: 0.86rem; color: var(--danger); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer; }

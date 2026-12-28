@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guida di BioFrame</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root { --ink: #1d2026; --soft: #555b66; --line: #d9dce2; --accent: #a56a00; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.4rem; margin: 52px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); scroll-margin-top: 10px; }
+  h3 { font-size: 1.05rem; margin: 26px 0 6px; }
+  p, ul, ol { margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  .lead { color: var(--soft); font-size: 1.05rem; }
+  nav ol { columns: 2; column-gap: 40px; padding-left: 22px; }
+  figure { margin: 18px 0 22px; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+  figcaption { margin-top: 6px; font-size: .88rem; color: var(--soft); }
+  .note { border: 1px solid var(--line); background: #f7f7f9; border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
+  .note p:last-child { margin: 0; }
+  .scroll { overflow-x: auto; margin-bottom: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  code { font: .92em Consolas, monospace; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { nav ol { columns: 1; } }
+  @media print {
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-size: 10.5pt; } main { max-width: none; padding: 0; }
+    h2, h3 { break-after: avoid; } figure, .note, tr { break-inside: avoid; }
+    figure img { max-height: 105mm; width: auto; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Guida di BioFrame</h1>
+<p class="lead">Per chi lavora nel centro: dall'installazione al report da consegnare all'atleta.</p>
+
+<nav aria-label="Indice">
+<ol>
+  <li><a href="#installare">Installare il programma</a></li>
+  <li><a href="#configurare">Prima configurazione</a></li>
+  <li><a href="#esempi">Dati di esempio e persone reali</a></li>
+  <li><a href="#atleti">Gli atleti</a></li>
+  <li><a href="#misurare">Registrare le misure</a></li>
+  <li><a href="#leggere">Leggere la scheda</a></li>
+  <li><a href="#report">Creare il report PDF</a></li>
+  <li><a href="#utenti">Utenti e password</a></li>
+  <li><a href="#copie">Copie di sicurezza</a></li>
+  <li><a href="#privacy">Proteggere i dati</a></li>
+  <li><a href="#problemi">Se qualcosa non va</a></li>
+</ol>
+</nav>
+
+<h2 id="installare">1. Installare il programma</h2>
+<p>Serve un computer con Windows 10 o 11 a 64 bit. Dopo l'installazione BioFrame funziona senza internet.</p>
+<ol>
+  <li>Fai doppio clic su <code>BioFrame-Setup</code>.</li>
+  <li>Se compare «PC protetto da Windows», fai clic su <strong>Ulteriori informazioni</strong> e poi su <strong>Esegui comunque</strong>. L'avviso c'è perché il programma non ha ancora una firma digitale: prosegui solo se hai ricevuto il file direttamente da DevTub.</li>
+  <li>Segui i passaggi. Alla fine trovi BioFrame sul desktop e nel menu Start.</li>
+</ol>
+<p>BioFrame appartiene all'utente di Windows che lo installa: un altro utente dello stesso computer non vede né il programma né i dati.</p>
+<h3>Aggiornare o disinstallare</h3>
+<p>Per aggiornare, chiudi BioFrame e avvia il nuovo file di installazione: i dati restano. Restano sul computer anche se disinstalli il programma. Per cancellarli davvero, leggi <a href="#privacy">Proteggere i dati</a>.</p>
+
+<h2 id="configurare">2. Prima configurazione</h2>
+<p>Al primo avvio BioFrame è vuoto e ti guida in quattro passi.</p>
+<ol>
+  <li><strong>Il centro.</strong> Nome, indirizzo, recapiti e logo. Compaiono nel programma e in fondo ai report. È obbligatorio solo il nome.</li>
+  <li><strong>Amministratore.</strong> Il nome utente e la password (almeno 10 caratteri) di chi gestirà il programma.</li>
+  <li><strong>Codice di recupero.</strong> Stampalo o scrivilo e tienilo lontano dal computer. È l'unico modo per rientrare se nessun amministratore ricorda la password, e si vede una volta sola.</li>
+  <li><strong>Dati di esempio.</strong> Scegli se caricare cinque atleti inventati per fare pratica.</li>
+</ol>
+<figure><img src="guida/configurazione.webp" alt="La domanda sui dati di esempio, con i pulsanti «Sì, carica gli esempi» e «No, parti da zero»"><figcaption>L'ultimo passo della configurazione.</figcaption></figure>
+
+<h2 id="esempi">3. Dati di esempio e persone reali</h2>
+<p>Gli atleti di esempio hanno la scritta <strong>Esempio</strong> accanto al nome e un anno di misure in tutte le sezioni. Puoi modificarli e provare ogni funzione.</p>
+<figure><img src="guida/elenco.webp" alt="L'elenco degli atleti: accanto ai cinque nomi c'è la scritta Esempio"><figcaption>L'elenco degli atleti con i dati di esempio.</figcaption></figure>
+<p>Quando sei pronto a lavorare con persone reali:</p>
+<ol>
+  <li>apri <strong>Impostazioni</strong> (l'ingranaggio in alto), scheda <strong>Dati</strong>;</li>
+  <li>fai clic su <strong>Elimina i dati di esempio</strong> e conferma.</li>
+</ol>
+<p>Spariscono solo gli atleti di esempio con le loro misure. Quelli che hai creato tu restano, quindi puoi farlo anche più avanti.</p>
+<div class="note"><p><strong>Non trasformare un esempio in una persona vera</strong> cambiandogli il nome: verrebbe eliminato insieme agli altri. Crea sempre un nuovo atleta.</p></div>
+
+<h2 id="atleti">4. Gli atleti</h2>
+<p><strong>Nuovo atleta</strong> apre la scheda da compilare. È obbligatorio solo il nome, ma conviene inserire subito anche:</p>
+<ul>
+  <li><strong>data di nascita</strong>: serve per l'età e per la stima del grasso;</li>
+  <li><strong>sesso</strong>: serve per la composizione corporea e per la figura.</li>
+</ul>
+<p>Per correggere i dati apri l'atleta e fai clic sulla matita accanto al nome. Da lì un amministratore può anche eliminarlo: si perdono tutte le sue misure.</p>
+
+<h2 id="misurare">5. Registrare le misure</h2>
+<h3>In una sola volta</h3>
+<p>Il modo più rapido è <strong>Nuova misurazione</strong>, in alto nella scheda dell'atleta. Scrivi data, statura e peso una volta sola, poi spunta quello che misuri oggi: pliche, circonferenze, diametri ossei, forza, benessere.</p>
+<figure><img src="guida/misurazione.webp" alt="La finestra Nuova misurazione con data, statura, peso e i gruppi di misure da spuntare"><figcaption>Compaiono solo i campi dei gruppi che scegli.</figcaption></figure>
+<ul>
+  <li>La statura dell'ultima volta è già scritta. Per i diametri ossei, che negli adulti non cambiano, c'è un pulsante che riprende quelli precedenti.</li>
+  <li>Se manca una misura necessaria, il programma dice quale e non salva a metà.</li>
+  <li>Se chiudi la finestra con il tasto Esc, quello che hai scritto resta. Con <strong>Annulla</strong> si cancella.</li>
+</ul>
+<h3>Che cosa serve per ogni risultato</h3>
+<div class="scroll"><table>
+  <tr><th>Risultato</th><th>Misure necessarie</th></tr>
+  <tr><td>BMI</td><td>Statura e peso. Con età e sesso c'è anche una stima del grasso, poco precisa per chi è muscoloso.</td></tr>
+  <tr><td>Somatotipo</td><td>Statura, peso, pliche di tricipite, sottoscapolare, soprailiaca e polpaccio, diametri di omero e femore, circonferenze di braccio contratto e polpaccio.</td></tr>
+  <tr><td>Muscolo, grasso e ossa in kg</td><td>Le misure del somatotipo, più pliche di addome e coscia, diametro del polso e sesso dell'atleta.</td></tr>
+  <tr><td>Forza in rapporto al peso</td><td>Peso e almeno un massimale.</td></tr>
+  <tr><td>VO₂max</td><td>Il risultato di un test, nella sezione Resistenza.</td></tr>
+  <tr><td>Watt del salto</td><td>Salto verticale e peso, nella sezione Velocità.</td></tr>
+</table></div>
+<h3>Sezione per sezione</h3>
+<p>Velocità, resistenza, corsa, flessibilità, StrongFirst e l'esame DEXA (in <strong>Corpo</strong>, <strong>Ossa</strong>) si registrano nella loro pagina. Nella stessa pagina trovi lo storico, dove puoi correggere una misura con la matita o eliminarla con il cestino, e i grafici.</p>
+
+<h2 id="leggere">6. Leggere la scheda</h2>
+<figure><img src="guida/scheda.webp" alt="Il riepilogo di un atleta: la figura, i riquadri con gli ultimi valori e la composizione corporea"><figcaption>Il riepilogo: gli ultimi valori e quanto sono cambiati.</figcaption></figure>
+<ul>
+  <li><strong>Riepilogo</strong>: com'è l'atleta oggi. In <strong>Confronta con</strong> scegli se vedere i cambiamenti dalla prima misurazione o dalla precedente. Più in basso trovi che cosa manca.</li>
+  <li><strong>Corpo</strong>: composizione, ossa, somatotipo, circonferenze e forma. La figura in <strong>Forma</strong> segue le misure dell'atleta: puoi sovrapporre due date e ingrandire una zona per vedere le differenze.</li>
+  <li><strong>Prestazione</strong>: forza, velocità, resistenza, corsa, flessibilità e StrongFirst.</li>
+  <li><strong>Benessere</strong>: sonno, fatica, prontezza e variabilità cardiaca.</li>
+</ul>
+<p>I colori hanno sempre lo stesso significato: blu il muscolo, arancio il grasso, verde le ossa.</p>
+<div class="note"><p>Composizione corporea, massa ossea e VO₂max sono <strong>stime</strong> utili a seguire i cambiamenti nel tempo. Non sono una diagnosi. La densità delle ossa si conosce solo con un esame DEXA. Per confronti affidabili, misura sempre nello stesso modo e, se puoi, con la stessa persona.</p></div>
+
+<h2 id="report">7. Creare il report PDF</h2>
+<ol>
+  <li>Apri l'atleta e fai clic su <strong>Report PDF</strong>.</li>
+  <li>Scegli le sezioni. Quelle senza dati non si possono selezionare.</li>
+  <li>Se includi il somatotipo, scegli le due date della figura da confrontare e le zone da ingrandire.</li>
+  <li>Fai clic su <strong>Genera PDF</strong> e scegli dove salvarlo.</li>
+</ol>
+<figure><img src="guida/report.webp" alt="La pagina del report con la data, le sezioni da includere e le opzioni della figura"><figcaption>Le scelte del report.</figcaption></figure>
+<p>Nome, recapiti e logo del centro vengono da <strong>Impostazioni</strong>, scheda <strong>Centro</strong>.</p>
+
+<h2 id="utenti">8. Utenti e password</h2>
+<p>Dai a ogni collaboratore il suo accesso, da <strong>Impostazioni</strong>, scheda <strong>Utenti</strong>.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Operatore</th><th>Amministratore</th></tr>
+  <tr><td>Atleti, misure e report</td><td>Sì</td><td>Sì</td></tr>
+  <tr><td>Eliminare un atleta</td><td>No</td><td>Sì</td></tr>
+  <tr><td>Dati del centro, utenti, copie, esempi</td><td>No</td><td>Sì</td></tr>
+</table></div>
+<ul>
+  <li>Ognuno cambia la propria password in <strong>Il mio accesso</strong>.</li>
+  <li>Se un operatore la dimentica, un amministratore gliene dà una nuova dalla scheda <strong>Utenti</strong>.</li>
+  <li>Se la dimentica l'amministratore, nella pagina di ingresso può usare il codice di recupero. Dopo l'uso ne riceve uno nuovo da conservare.</li>
+  <li>Dopo alcuni tentativi sbagliati bisogna aspettare un po' prima di riprovare.</li>
+</ul>
+<p>Quando ti allontani, esci con l'ultima icona in alto a destra. Chiudendo il programma si esce comunque.</p>
+
+<h2 id="copie">9. Copie di sicurezza</h2>
+<p>Ogni giorno in cui lo usi, BioFrame salva da solo una copia di tutto e tiene le ultime 30. Le trovi nel menu <strong>File</strong>, <strong>Apri la cartella delle copie di sicurezza</strong>.</p>
+<div class="note"><p><strong>Queste copie sono sullo stesso computer:</strong> se il disco si rompe o il computer viene rubato, si perdono anche loro. Almeno una volta a settimana vai in <strong>Impostazioni</strong>, scheda <strong>Dati</strong>, fai clic su <strong>Scarica una copia</strong> e salvala su una chiavetta da tenere altrove, sotto chiave.</p></div>
+<figure><img src="guida/dati.webp" alt="La scheda Dati delle impostazioni: copia di sicurezza, ripristino e dati di esempio"><figcaption>La scheda Dati, visibile agli amministratori.</figcaption></figure>
+<h3>Ripristinare una copia o cambiare computer</h3>
+<ol>
+  <li>Sul computer nuovo installa BioFrame e completa la prima configurazione, senza dati di esempio.</li>
+  <li>In <strong>Impostazioni</strong>, scheda <strong>Dati</strong>, fai clic su <strong>Scegli il file</strong>, seleziona la copia e conferma con <strong>Sostituisci</strong>.</li>
+  <li>Entra con un nome utente e una password della copia. Vale anche il codice di recupero di allora.</li>
+</ol>
+<p>La copia sostituisce tutto quello che c'è nel programma. Prima di farlo BioFrame mette da parte i dati attuali nella cartella delle copie, in un file che inizia con <code>bioframe-prima-del-ripristino</code>.</p>
+
+<h2 id="privacy">10. Proteggere i dati</h2>
+<p>Le misure del corpo e i dati sulla salute sono dati personali delicati. Restano su questo computer: BioFrame non li invia da nessuna parte. Proteggerli però dipende anche da te.</p>
+<ul>
+  <li>Metti una password all'utente di Windows e blocca lo schermo quando ti allontani (tasto Windows + L).</li>
+  <li>Il file dei dati e le copie <strong>non sono cifrati</strong>: chi ha accesso al computer o alla chiavetta può leggerli. Se possibile attiva la cifratura del disco di Windows (BitLocker o Crittografia dispositivo).</li>
+  <li>Prima di inserire persone reali, chiedi al consulente privacy del centro quali informative e consensi servono e per quanto tempo puoi conservare i dati.</li>
+</ul>
+<p>Se un atleta chiede di cancellare i suoi dati, eliminalo dalla sua scheda. Resta però nelle copie già fatte: quelle automatiche si rinnovano in 30 giorni di utilizzo, le altre vanno eliminate a mano.</p>
+<h3>Cancellare tutto dal computer</h3>
+<p>Per esempio prima di cedere il computer: disinstalla BioFrame, premi Windows + R, scrivi <code>%APPDATA%</code>, premi Invio ed elimina la cartella <code>BioFrame</code>. Non si può annullare: scarica prima una copia, se ti serve.</p>
+
+<h2 id="problemi">11. Se qualcosa non va</h2>
+<div class="scroll"><table>
+  <tr><th>Che cosa succede</th><th>Che cosa fare</th></tr>
+  <tr><td>Windows non lascia avviare l'installazione e non offre «Esegui comunque»</td><td>Controllo intelligente delle app o l'antivirus la bloccano perché manca la firma digitale. Contatta DevTub, senza disattivare le protezioni.</td></tr>
+  <tr><td>«La sessione è scaduta»</td><td>Il programma è rimasto fermo per più di 12 ore. Entra di nuovo.</td></tr>
+  <tr><td>«BioFrame non risponde»</td><td>Chiudi il programma e riaprilo. I dati salvati restano.</td></tr>
+  <tr><td>Mancano muscolo e ossa nella composizione</td><td>La pagina elenca le misure che mancano. Spesso sono il sesso dell'atleta, il polso o le pliche di addome e coscia.</td></tr>
+  <tr><td>«Valori da controllare»</td><td>Controlla le unità: pliche in millimetri, circonferenze e diametri in centimetri.</td></tr>
+  <tr><td>Hai eliminato qualcosa per errore</td><td>Ripristina l'ultima copia. Perdi quello che hai inserito dopo la copia.</td></tr>
+</table></div>
+<p>Questa guida si apre anche dal programma, con il tasto F1 o con l'icona del libro in alto.</p>
+</main>
+</body>
+</html>

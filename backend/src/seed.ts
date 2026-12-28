@@ -9,6 +9,7 @@ import { calcSomatotype } from './calculations/somatotype'
 import { calcStrength } from './calculations/strength'
 import { calcVo2max } from './calculations/endurance'
 import { calcSfg1Pass, calcSfg1Overall, calcSfg2Overall } from './calculations/strongfirst'
+import { loadDemo } from './demo'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -48,20 +49,19 @@ export function seedDemo(db: Database.Database, { force = false } = {}): void {
       throw new Error(`Il database contiene già ${n} atleti. Usa --force per eliminarli e ricreare i dati demo.`)
     }
     db.exec('DELETE FROM athletes')
-    insertDemoData(db)
+    loadDemo(db)
   })()
 }
 
-function insertDemoData(db: Database.Database): void {
+/** Le serie dei cinque atleti di esempio a partire dalla data START. Si usa attraverso `loadDemo`, che le completa. */
+export function insertDemoData(db: Database.Database, START: string): void {
 
 // ─── athletes ─────────────────────────────────────────────────────────────────
 
-const insAth = db.prepare('INSERT INTO athletes (name,birth_date,sex,sport) VALUES (?,?,?,?)')
+const insAth = db.prepare('INSERT INTO athletes (name,birth_date,sex,sport,demo) VALUES (?,?,?,?,1)')
 function mkAthlete(name: string, birth: string, sex: 'M'|'F', sport: string): number {
   return Number(insAth.run(name, birth, sex, sport).lastInsertRowid)
 }
-
-const START = '2025-05-01'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1 · MARCO ROSSI — M, 1998-03-15, Powerlifting
@@ -155,8 +155,6 @@ const START = '2025-05-01'
     const { overall_pass } = calcSfg1Overall({ snatch_pass, tgu_pass: x.tgu, press_pass: x.pr, deadlift_pass: x.dl })
     sfg1.run(id, x.d, x.kb, x.bw, x.reps, x.time, snatch_pass, x.tgu, x.pr, x.dl, overall_pass)
   })
-
-  console.log('✓ Marco Rossi')
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -232,8 +230,6 @@ const START = '2025-05-01'
     const t = Math.round(tv(720, 570, i, 12, 20))
     ss.run(id, d, kb, 10, 10, 5, t)
   })
-
-  console.log('✓ Sofia Bianchi')
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -338,8 +334,6 @@ const START = '2025-05-01'
     const { overall_pass } = calcSfg2Overall({ snatch_pass: x.sn, tgu_pass: x.tgu, press_pass: x.pr, double_press_pass: x.dpr, double_front_squat_pass: x.dfs, pistol_squat_pass: x.pist, double_cj_pass: x.dcj })
     sfg2.run(id, x.d, x.kb, x.dkb, x.bw, x.sn, x.tgu, x.pr, x.dpr, x.dfs, x.pist, x.dcj, overall_pass)
   })
-
-  console.log('✓ Luca Ferrari')
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -415,8 +409,6 @@ const START = '2025-05-01'
     const t = Math.round(tv(680, 595, i, 10, 20))
     ss.run(id, d, kb, 10, 10, 5, t)
   })
-
-  console.log('✓ Elena Marino')
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -490,16 +482,5 @@ const START = '2025-05-01'
   seq(START, 10, 36).forEach((d, i) => {
     pm.run(id, d, i < 5 ? 16 : 20, 5, 10, i < 4 ? 2 : 3)
   })
-
-  console.log('✓ Andrea Conti')
 }
-
-// ─── riepilogo ─────────────────────────────────────────────────────────────────
-const counts = db.prepare('SELECT COUNT(*) as n FROM athletes').get() as { n: number }
-console.log(`\nSeed completato — ${counts.n} atleti inseriti.`)
-const tables = ['body_composition_measurements','strength_measurements','somatotype_measurements','endurance_measurements','flexibility_measurements','speed_measurements','anthropometry_measurements','wellness_measurements','running_measurements','strongfirst_pm','strongfirst_ss','strongfirst_etk','strongfirst_test_sfg1','strongfirst_test_sfg2']
-tables.forEach(t => {
-  const row = db.prepare(`SELECT COUNT(*) as n FROM ${t}`).get() as { n: number }
-  console.log(`  ${t}: ${row.n} righe`)
-})
 }

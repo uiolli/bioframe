@@ -5,6 +5,7 @@ import type Database from 'better-sqlite3'
 import { requireLogin, requireRole } from './auth/sessions'
 import { accountRouter, publicAuthRouter } from './routes/auth'
 import centerRouter from './routes/center'
+import dataRouter from './routes/data'
 import athletesRouter from './routes/athletes'
 import sessionRouter from './routes/session'
 import somatotypeRouter from './routes/somatotype'
@@ -23,8 +24,14 @@ import strongfirstSsRouter from './routes/strongfirst-ss'
 import strongfirstEtkRouter from './routes/strongfirst-etk'
 import strongfirstPmRouter from './routes/strongfirst-pm'
 
-/** `frontendDir`: cartella del frontend compilato, da servire sullo stesso indirizzo delle API. */
-export function createApp(db: Database.Database, frontendDir?: string) {
+export interface AppOptions {
+  /** Cartella del frontend compilato, da servire sullo stesso indirizzo delle API. */
+  frontendDir?: string
+  /** Cartella delle copie di sicurezza automatiche. */
+  backupDir?: string
+}
+
+export function createApp(db: Database.Database, { frontendDir, backupDir }: AppOptions = {}) {
   const app = express()
 
   app.disable('x-powered-by')
@@ -47,6 +54,7 @@ export function createApp(db: Database.Database, frontendDir?: string) {
   app.use('/api', requireLogin(db))
   app.use('/api', accountRouter(db))
   app.use('/api/center', centerRouter(db))
+  app.use('/api/data', dataRouter(db, backupDir))
   app.delete('/api/athletes/:id', requireRole('admin'))
 
   app.use('/api/athletes', athletesRouter(db))

@@ -1,0 +1,59 @@
+{
+  "name": "bioframe",
+  "productName": "BioFrame",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Profilazione atleti",
+  "author": "DevTub",
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "npm run prepare-app && electron .",
+    "test:backend": "node test-backend.mjs",
+    "dist": "npm run prepare-app && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "express": "^4.19.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "it.devtub.bioframe",
+    "productName": "BioFrame",
+    "copyright": "DevTub",
+    "directories": { "output": "release", "buildResources": "resources" },
+    "files": [
+      "main.js",
+      "app/**/*",
+      "!app/server/backend/src/{index,seed-cli}.js",
+      "!**/*.db",
+      "!**/*.db-*",
+      "!node_modules/better-sqlite3/{deps,src}/**",
+      "!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node",
+      "!node_modules/better-sqlite3/prebuilds/win32-arm64.node"
+    ],
+    "electronLanguages": ["it", "en-US"],
+    "npmRebuild": false,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "resources/icon.png" },
+    "nsis": {
+      "artifactName": "BioFrame-Setup-${version}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": ["it_IT"],
+      "language": "1040",
+      "shortcutName": "BioFrame"
+    }
+  }
+}

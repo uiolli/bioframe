@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { errorText, passwordProblem } from '../lib/password'
+import DemoQuestion from './DemoQuestion'
 import CenterFields, { EMPTY_CENTER } from './CenterFields'
 import PasswordFields from './PasswordFields'
 import RecoveryCode from './RecoveryCode'
 
-const STEPS = ['Il centro', 'Amministratore', 'Codice di recupero']
+const STEPS = ['Il centro', 'Amministratore', 'Codice di recupero', 'Dati di esempio']
 
 export default function SetupPage({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0)
@@ -37,9 +38,9 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
     <div className="container" style={{ maxWidth: 600, paddingTop: 40, paddingBottom: 40 }}>
       <div className="topbar-logo" style={{ display: 'inline-block' }}>BIOFRAME</div>
       <h1 style={{ fontSize: '1.4rem', margin: '6px 0 4px' }}>Prima configurazione</h1>
-      <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: 18 }}>Passo {step + 1} di 3: {STEPS[step]}</p>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: 18 }}>Passo {step + 1} di {STEPS.length}: {STEPS[step]}</p>
       <div className="card">
-        {step === 2 ? <RecoveryCode code={code} onDone={onDone} doneLabel="Inizia a usare BioFrame" /> : (
+        {step === 3 ? <DemoQuestion onDone={onDone} /> : step === 2 ? <RecoveryCode code={code} onDone={() => setStep(3)} doneLabel="Avanti" /> : (
           <form className="stack" onSubmit={next}>
             {step === 0 ? (
               <>
