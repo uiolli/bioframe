@@ -73,7 +73,8 @@ All measurement domains follow the same REST shape mounted under `/api/athletes/
 - `api/client.ts` — typed `api` object with methods for every domain, wrapping `fetch` to `http://localhost:3001`
 - `pages/sections/<Domain>Page.tsx` — one page per measurement domain: form (create/edit), history list, chart
 - `components/` — shared UI: `SectionTabs`, `SubTabs`, `TrendChart`, `MeasurementHistory`, `AthleteCard`
-- `lib/` — SVG-based visual components: `BodySilhouette`, `SomatochartSports`
+- `lib/` — SVG-based visual components: `SomatochartSports`
+- `lib/silhouette/` — measurement-driven figure: `measures.ts` (matching by date, estimates, comparison) and `geometry.ts` (SVG paths, zoom boxes) are pure and tested; rendered by `components/SilhouettePanel` (screen) and `lib/pdf/SilhouettePdf` (PDF)
 
 ### Adding a new measurement domain
 

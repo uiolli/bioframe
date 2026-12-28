@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { pdf } from '@react-pdf/renderer'
 import { api } from '../api/client'
-import ReportDocument, { type ReportData } from '../lib/pdf/ReportDocument'
+import SilhouetteReportOptions from '../components/SilhouetteReportOptions'
+import ReportDocument, { type ReportData, type SilhouetteChoice } from '../lib/pdf/ReportDocument'
 import type { Athlete } from '@shared/types'
 
 const SECTION_DEFS: { key: string; label: string }[] = [
@@ -27,8 +28,9 @@ export default function ReportPage() {
   const [reportDate, setReportDate] = useState(new Date().toISOString().split('T')[0])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [available, setAvailable] = useState<Set<string>>(new Set())
+  const [silhouette, setSilhouette] = useState<SilhouetteChoice | undefined>()
   const [generating, setGenerating] = useState(false)
-  const [allData, setAllData] = useState<Omit<ReportData, 'athlete' | 'reportDate' | 'sections'> | null>(null)
+  const [allData, setAllData] = useState<Omit<ReportData, 'athlete' | 'reportDate' | 'sections' | 'silhouette'> | null>(null)
 
   useEffect(() => {
     api.athletes.get(athleteId).then(setAthlete)
@@ -96,6 +98,7 @@ export default function ReportPage() {
         reportDate,
         sections: SECTION_DEFS.map(s => s.key).filter(k => selected.has(k)),
         ...allData,
+        silhouette,
       }
       const blob = await pdf(<ReportDocument data={data} />).toBlob()
       const url = URL.createObjectURL(blob)
@@ -153,6 +156,13 @@ export default function ReportPage() {
               })}
             </div>
           </div>
+
+          {allData && selected.has('somatotype') && (
+            <SilhouetteReportOptions
+              somatotypes={allData.somatotype} anthropometry={allData.anthropometry} sex={athlete?.sex ?? 'M'}
+              value={silhouette} onChange={setSilhouette}
+            />
+          )}
 
           {/* Generate button */}
           <div>

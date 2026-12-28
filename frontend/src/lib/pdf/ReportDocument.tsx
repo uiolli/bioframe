@@ -4,6 +4,9 @@ import CoverPage from './CoverPage'
 import SectionPage from './SectionPage'
 import ClosingPage from './ClosingPage'
 import SomatotypeSection from './sections/SomatotypeSection'
+import SilhouettePage from './sections/SilhouettePage'
+import { resolveMeasures, toFigure } from '../silhouette/measures'
+import type { DetailKey } from '../silhouette/geometry'
 import BodyCompSection from './sections/BodyCompSection'
 import StrengthSection from './sections/StrengthSection'
 import EnduranceSection from './sections/EnduranceSection'
@@ -16,6 +19,9 @@ import type {
   WellnessMeasurement, StrongfirstTestSfg1, StrongfirstTestSfg2,
   StrongfirstSs, StrongfirstEtk, StrongfirstPm,
 } from '@shared/types'
+
+/** Date e dettagli scelti per la pagina «Evoluzione della forma». */
+export interface SilhouetteChoice { currentId: number; previousId: number; details: DetailKey[] }
 
 export interface ReportData {
   athlete: Athlete
@@ -30,6 +36,7 @@ export interface ReportData {
   running: RunningMeasurement[]
   anthropometry: AnthropometryMeasurement[]
   wellness: WellnessMeasurement[]
+  silhouette?: SilhouetteChoice
   strongfirst: {
     sfg1: StrongfirstTestSfg1[]
     sfg2: StrongfirstTestSfg2[]
@@ -85,6 +92,7 @@ function trendArrow(prev: number | undefined, curr: number | undefined, higherBe
 
 export default function ReportDocument({ data }: { data: ReportData }) {
   const { athlete, reportDate, sections } = data
+  const sex = athlete.sex ?? 'M'
   let pageNum = 2
 
   const domainSummaries: { key: string; keyValue: string; trend: TrendArrow; oneLiner: string }[] = []
@@ -119,9 +127,22 @@ export default function ReportDocument({ data }: { data: ReportData }) {
           { header: 'Categoria', key: 'Categoria' },
         ]}
         interpretationText={interp}
-        visual={<SomatotypeSection measurement={last} sex={athlete.sex} />}
+        visual={<SomatotypeSection measurement={last} figure={toFigure(resolveMeasures(last, data.anthropometry, sex))} />}
       />
     )
+
+    const current = ms.find(m => m.id === data.silhouette?.currentId)
+    const previous = ms.find(m => m.id === data.silhouette?.previousId)
+    if (data.silhouette && current && previous) {
+      sectionPages.push(
+        <SilhouettePage key="silhouette"
+          athleteName={athlete.name} reportDate={reportDate} pageNum={pageNum++}
+          current={resolveMeasures(current, data.anthropometry, sex)}
+          previous={resolveMeasures(previous, data.anthropometry, sex)}
+          details={data.silhouette.details}
+        />
+      )
+    }
   }
 
   // ---------- Body Composition ----------

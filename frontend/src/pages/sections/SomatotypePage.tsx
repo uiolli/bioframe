@@ -8,9 +8,9 @@ import TrendChart from '../../components/TrendChart'
 import RadarChart from '../../lib/RadarChart'
 import SkinfoldRadar from '../../lib/SkinfoldRadar'
 import Somatochart from '../../lib/Somatochart'
-import BodySilhouette from '../../lib/BodySilhouette'
+import SilhouettePanel from '../../components/SilhouettePanel'
 import SomatochartSports from '../../lib/SomatochartSports'
-import type { SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
+import type { AnthropometryMeasurement, SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
 type Sex = 'M' | 'F' | null
@@ -34,6 +34,7 @@ export default function SomatotypePage() {
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
   const [measurements, setMeasurements] = useState<SomatotypeMeasurement[]>([])
+  const [anthropometry, setAnthropometry] = useState<AnthropometryMeasurement[]>([])
   const [sex, setSex] = useState<Sex>(null)
   const [form, setForm] = useState<NewSomatotypeMeasurement>(EMPTY_FORM)
   const [editId, setEditId] = useState<number | null>(null)
@@ -42,6 +43,7 @@ export default function SomatotypePage() {
 
   useEffect(() => {
     api.somatotype.list(athleteId).then(setMeasurements)
+    api.anthropometry.list(athleteId).then(setAnthropometry)
     api.athletes.get(athleteId).then(a => setSex((a.sex as Sex) ?? null))
   }, [athleteId])
 
@@ -212,19 +214,18 @@ export default function SomatotypePage() {
                 )
               })()}
 
-              {/* 4 — Somatochart e silhouette sulla stessa riga */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                <div className="card">
-                  <div className="label" style={{ marginBottom: 12 }}>Somatochart</div>
+              {/* 4 — Silhouette dalle misure, con confronto e zoom */}
+              <SilhouettePanel somatotypes={measurements} anthropometry={anthropometry} sex={sex} />
+
+              {/* 5 — Somatochart */}
+              <div className="card">
+                <div className="label" style={{ marginBottom: 12 }}>Somatochart</div>
+                <div style={{ maxWidth: 440, margin: '0 auto' }}>
                   <Somatochart endo={latest.endo} meso={latest.meso} ecto={latest.ecto} />
-                </div>
-                <div className="card" style={{ textAlign: 'center' }}>
-                  <div className="label" style={{ marginBottom: 16 }}>Silhouette — {latest.category}</div>
-                  <BodySilhouette category={latest.category} sex={sex} />
                 </div>
               </div>
 
-              {/* 5 — Sport consigliati */}
+              {/* 6 — Sport consigliati */}
               <div className="card">
                 <SomatochartSports endo={latest.endo} meso={latest.meso} ecto={latest.ecto} category={latest.category} />
               </div>
