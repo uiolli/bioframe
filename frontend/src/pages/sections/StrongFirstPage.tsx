@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
+import { Line } from 'react-chartjs-2'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
@@ -49,17 +50,36 @@ function PassBadge({ pass }: { pass?: number | null }) {
 }
 
 function CheckField({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  const checked = value === 1
   return (
-    <div className="field-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <label style={{
+      display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
+      padding: '7px 10px',
+      background: 'var(--bg-secondary)',
+      border: `1px solid ${checked ? '#4a8fdd' : 'var(--border)'}`,
+      borderRadius: 'var(--radius-sm)',
+      fontSize: '0.82rem',
+      color: checked ? 'var(--text-primary)' : 'var(--text-secondary)',
+      userSelect: 'none',
+      transition: 'border-color 0.15s, color 0.15s',
+    }}>
       <input
         type="checkbox"
-        id={label}
-        checked={value === 1}
+        checked={checked}
         onChange={e => onChange(e.target.checked ? 1 : 0)}
-        style={{ width: 16, height: 16, cursor: 'pointer' }}
+        style={{ display: 'none' }}
       />
-      <label htmlFor={label} style={{ marginBottom: 0, cursor: 'pointer' }}>{label}</label>
-    </div>
+      <div style={{
+        width: 16, height: 16, flexShrink: 0,
+        background: checked ? 'rgba(74,143,221,0.2)' : 'var(--bg-card)',
+        border: `1px solid ${checked ? '#4a8fdd' : 'var(--text-muted)'}`,
+        borderRadius: 4,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        {checked && <span style={{ color: '#4a8fdd', fontSize: 11, fontWeight: 700, lineHeight: 1 }}>✓</span>}
+      </div>
+      {label}
+    </label>
   )
 }
 
@@ -71,6 +91,93 @@ function getSsStandard(sex: 'M' | 'F' | undefined, kgWeight?: number, timeS?: nu
   if (kgWeight >= sinisterKg) return 'Sinister'
   if (kgWeight >= simpleKg) return 'Simple'
   return null
+}
+
+// ─── dual-axis chart ─────────────────────────────────────────────────────────
+
+interface DualSide {
+  label: string
+  data: (number | null)[]
+  color: string
+  tickFmt?: (v: number) => string
+}
+
+function DualAxisChart({ dates, left, right }: { dates: string[]; left: DualSide; right: DualSide }) {
+  if (dates.length < 2) {
+    return (
+      <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+        Inserisci almeno 2 misurazioni per visualizzare il grafico
+      </div>
+    )
+  }
+
+  const labels = dates.map(d => new Date(d).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' }))
+
+  const chartData = {
+    labels,
+    datasets: [
+      {
+        label: left.label,
+        data: left.data,
+        borderColor: left.color,
+        backgroundColor: left.color + '22',
+        pointBackgroundColor: left.color,
+        tension: 0.3, pointRadius: 4, yAxisID: 'y', spanGaps: false,
+      },
+      {
+        label: right.label,
+        data: right.data,
+        borderColor: right.color,
+        backgroundColor: right.color + '22',
+        pointBackgroundColor: right.color,
+        tension: 0.3, pointRadius: 4, yAxisID: 'y1', spanGaps: false,
+      },
+    ],
+  }
+
+  const options: any = {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { labels: { color: '#9090a8', font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: (ctx: any) => {
+            const fmt = ctx.datasetIndex === 0 ? left.tickFmt : right.tickFmt
+            const v = ctx.parsed.y
+            return ` ${ctx.dataset.label}: ${fmt ? fmt(v) : v}`
+          },
+        },
+      },
+    },
+    scales: {
+      x: { ticks: { color: '#5a5a72', font: { size: 10 } }, grid: { color: '#2a2a35' } },
+      y: {
+        type: 'linear', position: 'left',
+        ticks: {
+          color: left.color, font: { size: 10 },
+          ...(left.tickFmt ? { callback: (v: number) => left.tickFmt!(v) } : {}),
+        },
+        grid: { color: '#2a2a35' },
+        title: { display: true, text: left.label, color: left.color, font: { size: 10 } },
+      },
+      y1: {
+        type: 'linear', position: 'right',
+        ticks: {
+          color: right.color, font: { size: 10 },
+          ...(right.tickFmt ? { callback: (v: number) => right.tickFmt!(v) } : {}),
+        },
+        grid: { drawOnChartArea: false },
+        title: { display: true, text: right.label, color: right.color, font: { size: 10 } },
+      },
+    },
+  }
+
+  return (
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16 }}>
+      <Line data={chartData} options={options} />
+    </div>
+  )
 }
 
 // ─── section nav ─────────────────────────────────────────────────────────────
@@ -564,12 +671,10 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'sfg1' && view === 'charts' && (
-        <TrendChart
+        <DualAxisChart
           dates={[...sfg1List].reverse().map(m => m.date)}
-          series={[
-            { label: 'Snatch reps', data: [...sfg1List].reverse().map(m => m.snatch_reps ?? 0), color: '#4a8fdd' },
-            { label: 'KB (kg)',     data: [...sfg1List].reverse().map(m => m.kb_weight_kg ?? 0), color: '#f0b040' },
-          ]}
+          left={{ label: 'KB (kg)', data: [...sfg1List].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
+          right={{ label: 'Snatch reps', data: [...sfg1List].reverse().map(m => m.snatch_reps ?? null), color: '#4a8fdd' }}
         />
       )}
 
@@ -689,12 +794,10 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'ss' && view === 'charts' && (
-        <TrendChart
+        <DualAxisChart
           dates={[...ssList].reverse().map(m => m.date)}
-          series={[
-            { label: 'Peso KB (kg)',  data: [...ssList].reverse().map(m => m.kb_weight_kg ?? 0),  color: '#4a8fdd' },
-            { label: 'Tempo (sec)',   data: [...ssList].reverse().map(m => m.time_total_s ?? 0),  color: '#f0b040' },
-          ]}
+          left={{ label: 'KB (kg)', data: [...ssList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
+          right={{ label: 'Tempo totale', data: [...ssList].reverse().map(m => m.time_total_s ?? null), color: '#4a8fdd', tickFmt: v => formatHMS(v) }}
         />
       )}
 
@@ -754,12 +857,10 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'etk' && view === 'charts' && (
-        <TrendChart
+        <DualAxisChart
           dates={[...etkList].reverse().map(m => m.date)}
-          series={[
-            { label: 'Peso KB (kg)',  data: [...etkList].reverse().map(m => m.kb_weight_kg ?? 0),  color: '#4a8fdd' },
-            { label: 'Ladder rungs', data: [...etkList].reverse().map(m => m.ladder_rungs ?? 0),  color: '#f0b040' },
-          ]}
+          left={{ label: 'KB (kg)', data: [...etkList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
+          right={{ label: 'Ladder rungs', data: [...etkList].reverse().map(m => m.ladder_rungs ?? null), color: '#4a8fdd' }}
         />
       )}
 
@@ -811,12 +912,10 @@ export default function StrongFirstPage() {
       )}
 
       {section === 'pm' && view === 'charts' && (
-        <TrendChart
+        <DualAxisChart
           dates={[...pmList].reverse().map(m => m.date)}
-          series={[
-            { label: 'Peso KB (kg)', data: [...pmList].reverse().map(m => m.kb_weight_kg ?? 0), color: '#4a8fdd' },
-            { label: 'Swing sets',  data: [...pmList].reverse().map(m => m.swing_sets ?? 0),   color: '#f0b040' },
-          ]}
+          left={{ label: 'KB (kg)', data: [...pmList].reverse().map(m => m.kb_weight_kg ?? null), color: '#f0b040' }}
+          right={{ label: 'Swing sets', data: [...pmList].reverse().map(m => m.swing_sets ?? null), color: '#4a8fdd' }}
         />
       )}
     </div>
