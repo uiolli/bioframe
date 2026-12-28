@@ -1,7 +1,8 @@
 node_modules/
 dist/
-desktop/app/
-desktop/release/
+installer/cache/
+installer/staging/
+installer/output/
 *.db
 *.db-shm
 *.db-wal

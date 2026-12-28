@@ -32,14 +32,13 @@ npm run build        # tsc + vite build
 npm test             # vitest run (pure functions, tests in frontend/tests/)
 ```
 
-### Windows installer (`desktop/`, own `npm install`)
+### Windows installer (`installer/`, needs Inno Setup 6)
 ```
-cd desktop
-npm start             # builds backend + frontend into app/ and opens the Electron window
-npm run test:backend  # backend tests inside Electron, with the SQLite version that ships
-npm run dist          # release/BioFrame-Setup-<version>.exe
+cd installer
+npm test              # service configuration and remote access scripts
+npm run dist          # staging/ + output/BioFrame-Setup-<version>.exe
+npm run test:backend  # backend tests with the Node and SQLite just packaged in staging/
 ```
-Set `BIOFRAME_DATA=<folder>` to try the app without touching the installed data.
 
 ### Running a single test file
 ```
@@ -54,14 +53,14 @@ npx vitest run tests/somatotype.test.ts
 backend/     Express + TypeScript + better-sqlite3 (SQLite)
 frontend/    React + TypeScript + Vite + Chart.js
 shared/      types.ts — the single source of truth for all data shapes
-desktop/     Electron shell + electron-builder (NSIS) for the Windows installer
+installer/   Windows service + Inno Setup installer
 ```
 
 The frontend imports shared types via the `@shared` alias (configured in `vite.config.ts` → `../shared`). The backend includes `../shared/**/*` in its `tsconfig.json` includes.
 
 ### Backend structure (`backend/src/`)
 
-- `index.ts` — development entry, port 3001; `server.ts` — `startServer()`, shared with the desktop app (127.0.0.1 only, daily backup)
+- `index.ts` — development entry, port 3001; `server.ts` — `startServer()`, shared with `service.ts`, the Windows service entry (127.0.0.1 only, daily backup)
 - `app.ts` — creates the Express app, mounts all routers under `/api/athletes`
 - `db/schema.ts` — initializes the SQLite database with `initDb()`, accepts an optional path (defaults to `backend/bioframe.db`; tests pass `':memory:'`)
 - `routes/<domain>.ts` — one router per measurement domain; validates input with Zod, delegates derived value computation to `calculations/`, then writes to SQLite with prepared statements
@@ -99,9 +98,9 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 - `backup.ts`: one copy a day (last 30), download, restore (all or nothing, current data set aside first, copies from newer versions refused). A new table is copied automatically
 - `routes/data.ts` exposes both under `/api/data`, admin only; UI in `pages/DataTab.tsx` and `session/DemoQuestion.tsx` (last step of the first setup)
 
-### Desktop app (`desktop/main.js`)
+### Windows service (`installer/`, `backend/src/service.ts`)
 
-Runs the compiled backend inside Electron on 127.0.0.1:48731 (a free port if busy). Data in `%APPDATA%/BioFrame/dati`, copies in `%APPDATA%/BioFrame/copie`: never in the program folder, kept on update and uninstall. It ships better-sqlite3 13 (any Electron), while `backend/` stays on 9 for Node 20: run `test:backend` before a release. The user guide is `frontend/public/guida.html`: update it when the UI changes.
+The setup registers a `BioFrame` service (WinSW, account LocalService) that runs the compiled backend with its own Node on 127.0.0.1:48731; users open it in the browser. The port is fixed because the desktop icon and Tailscale point to it. Data in `C:/ProgramData/BioFrame` (`dati`, `copie`, `log`), readable only by the service and administrators, kept on update and uninstall. `runtime/remoto.mjs` publishes it with Tailscale Serve (never Funnel) and refuses to replace another program. `auth/hosts.ts` accepts only localhost and `*.ts.net` names; the session cookie is `Secure` over HTTPS. The package ships better-sqlite3 13 (Node 22+), while `backend/` stays on 9 for Node 20: run `test:backend` before a release. The user guide is `frontend/public/guida.html`: update it when the UI changes.
 
 ### Frontend structure (`frontend/src/`)
 

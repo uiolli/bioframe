@@ -1,0 +1,18 @@
+{
+  "name": "bioframe",
+  "version": "1.1.0",
+  "private": true,
+  "description": "BioFrame per Windows: servizio e installer",
+  "author": "DevTub",
+  "scripts": {
+    "test": "node --test test/remoto.test.mjs test/servizio.test.mjs",
+    "stage": "node build.mjs --senza-setup",
+    "test:backend": "node test-backend.mjs",
+    "dist": "node build.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "express": "^4.19.2",
+    "zod": "^3.23.8"
+  }
+}

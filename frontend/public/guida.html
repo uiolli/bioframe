@@ -52,6 +52,7 @@
   <li><a href="#leggere">Leggere la scheda</a></li>
   <li><a href="#report">Creare il report PDF</a></li>
   <li><a href="#utenti">Utenti e password</a></li>
+  <li><a href="#remoto">Usarlo da telefono e tablet</a></li>
   <li><a href="#copie">Copie di sicurezza</a></li>
   <li><a href="#privacy">Proteggere i dati</a></li>
   <li><a href="#problemi">Se qualcosa non va</a></li>
@@ -61,13 +62,15 @@
 <h2 id="installare">1. Installare il programma</h2>
 <p>Serve un computer con Windows 10 o 11 a 64 bit. Dopo l'installazione BioFrame funziona senza internet.</p>
 <ol>
-  <li>Fai doppio clic su <code>BioFrame-Setup</code>.</li>
+  <li>Se hai la prima versione, quella che si apriva in una finestra sua, disinstallala da Impostazioni di Windows, App. I suoi dati non passano alla nuova.</li>
+  <li>Fai doppio clic su <code>BioFrame-Setup</code> e conferma la richiesta di Windows: serve un amministratore del computer.</li>
   <li>Se compare «PC protetto da Windows», fai clic su <strong>Ulteriori informazioni</strong> e poi su <strong>Esegui comunque</strong>. L'avviso c'è perché il programma non ha ancora una firma digitale: prosegui solo se hai ricevuto il file direttamente da DevTub.</li>
-  <li>Segui i passaggi. Alla fine trovi BioFrame sul desktop e nel menu Start.</li>
+  <li>Segui i passaggi. Alla fine BioFrame si apre nel browser; completa subito la prima configurazione.</li>
 </ol>
-<p>BioFrame appartiene all'utente di Windows che lo installa: un altro utente dello stesso computer non vede né il programma né i dati.</p>
+<h3>Aprire BioFrame</h3>
+<p>Fai doppio clic su <strong>BioFrame</strong> sul desktop, o cercalo nel menu Start. Si apre nel browser, all'indirizzo <code>http://localhost:48731</code>. Il programma parte da solo quando si accende il computer: puoi chiudere la pagina quando vuoi, senza fermarlo.</p>
 <h3>Aggiornare o disinstallare</h3>
-<p>Per aggiornare, chiudi BioFrame e avvia il nuovo file di installazione: i dati restano. Restano sul computer anche se disinstalli il programma. Per cancellarli davvero, leggi <a href="#privacy">Proteggere i dati</a>.</p>
+<p>Per aggiornare avvia il nuovo file di installazione: i dati restano. Restano sul computer anche se disinstalli il programma. Per cancellarli davvero, leggi <a href="#privacy">Proteggere i dati</a>.</p>
 
 <h2 id="configurare">2. Prima configurazione</h2>
 <p>Al primo avvio BioFrame è vuoto e ti guida in quattro passi.</p>
@@ -136,7 +139,7 @@
   <li>Apri l'atleta e fai clic su <strong>Report PDF</strong>.</li>
   <li>Scegli le sezioni. Quelle senza dati non si possono selezionare.</li>
   <li>Se includi il somatotipo, scegli le due date della figura da confrontare e le zone da ingrandire.</li>
-  <li>Fai clic su <strong>Genera PDF</strong> e scegli dove salvarlo.</li>
+  <li>Fai clic su <strong>Genera PDF</strong>. Il file finisce tra i download del browser.</li>
 </ol>
 <figure><img src="guida/report.webp" alt="La pagina del report con la data, le sezioni da includere e le opzioni della figura"><figcaption>Le scelte del report.</figcaption></figure>
 <p>Nome, recapiti e logo del centro vengono da <strong>Impostazioni</strong>, scheda <strong>Centro</strong>.</p>
@@ -155,10 +158,28 @@
   <li>Se la dimentica l'amministratore, nella pagina di ingresso può usare il codice di recupero. Dopo l'uso ne riceve uno nuovo da conservare.</li>
   <li>Dopo alcuni tentativi sbagliati bisogna aspettare un po' prima di riprovare.</li>
 </ul>
-<p>Quando ti allontani, esci con l'ultima icona in alto a destra. Chiudendo il programma si esce comunque.</p>
+<p>Quando hai finito, <strong>esci con l'ultima icona in alto a destra</strong>. Chiudere la pagina o il browser non basta: chi lo riapre potrebbe trovarsi già dentro.</p>
 
-<h2 id="copie">9. Copie di sicurezza</h2>
-<p>Ogni giorno in cui lo usi, BioFrame salva da solo una copia di tutto e tiene le ultime 30. Le trovi nel menu <strong>File</strong>, <strong>Apri la cartella delle copie di sicurezza</strong>.</p>
+<h2 id="remoto">9. Usarlo da telefono e tablet</h2>
+<p>Con Tailscale puoi aprire BioFrame da altri dispositivi, anche fuori dal centro. È una rete privata: l'indirizzo funziona solo sui dispositivi che ne fanno parte. I dati restano sul computer del centro. Il piano gratuito di Tailscale è riservato all'uso personale: per un'azienda controlla i piani sul sito.</p>
+<h3>Una volta sola, sul computer del centro</h3>
+<ol>
+  <li>Installa Tailscale da <code>tailscale.com/download</code> ed entra con l'account del centro.</li>
+  <li>In <code>login.tailscale.com/admin/machines</code> dai al computer un nome neutro, per esempio <code>postazione1</code>: finisce in un registro pubblico. Nello stesso menu scegli <strong>Disable key expiry</strong>, altrimenti dopo alcuni mesi il collegamento si interrompe.</li>
+  <li>Dal menu Start apri <strong>Attiva accesso remoto</strong> e conferma. Se compare un link, aprilo, attiva solo <strong>HTTPS</strong> e non Funnel, poi ripeti.</li>
+  <li>Segna l'indirizzo che compare: comincia con <code>https://</code> e finisce con <code>.ts.net</code>.</li>
+  <li>In Impostazioni di Windows, Sistema, Alimentazione, scegli che il computer collegato alla corrente non si sospenda <strong>mai</strong>.</li>
+</ol>
+<h3>Su ogni telefono o tablet</h3>
+<ol>
+  <li>Installa l'app Tailscale ed entra nella stessa rete.</li>
+  <li>Apri l'indirizzo nel browser ed entra con il tuo nome utente e la tua password di BioFrame.</li>
+  <li>Su iPhone e iPad, in Safari, tocca <strong>Condividi</strong> e poi <strong>Aggiungi alla schermata Home</strong>. Se c'è <strong>Apri come app web</strong>, disattivalo: così i PDF si salvano normalmente.</li>
+</ol>
+<p>Il computer del centro deve essere acceso, ma non serve che qualcuno entri in Windows. Se perdi un dispositivo, toglilo subito dalla pagina di Tailscale e cambia la tua password di BioFrame. Per chiudere tutto c'è <strong>Disattiva accesso remoto</strong>, nel menu Start.</p>
+
+<h2 id="copie">10. Copie di sicurezza</h2>
+<p>Ogni giorno in cui il computer è acceso, BioFrame salva da solo una copia di tutto e tiene le ultime 30. Sono in <code>C:\ProgramData\BioFrame\copie</code>, una cartella che solo un amministratore di Windows può aprire.</p>
 <div class="note"><p><strong>Queste copie sono sullo stesso computer:</strong> se il disco si rompe o il computer viene rubato, si perdono anche loro. Almeno una volta a settimana vai in <strong>Impostazioni</strong>, scheda <strong>Dati</strong>, fai clic su <strong>Scarica una copia</strong> e salvala su una chiavetta da tenere altrove, sotto chiave.</p></div>
 <figure><img src="guida/dati.webp" alt="La scheda Dati delle impostazioni: copia di sicurezza, ripristino e dati di esempio"><figcaption>La scheda Dati, visibile agli amministratori.</figcaption></figure>
 <h3>Ripristinare una copia o cambiare computer</h3>
@@ -169,8 +190,8 @@
 </ol>
 <p>La copia sostituisce tutto quello che c'è nel programma. Prima di farlo BioFrame mette da parte i dati attuali nella cartella delle copie, in un file che inizia con <code>bioframe-prima-del-ripristino</code>.</p>
 
-<h2 id="privacy">10. Proteggere i dati</h2>
-<p>Le misure del corpo e i dati sulla salute sono dati personali delicati. Restano su questo computer: BioFrame non li invia da nessuna parte. Proteggerli però dipende anche da te.</p>
+<h2 id="privacy">11. Proteggere i dati</h2>
+<p>Le misure del corpo e i dati sulla salute sono dati personali delicati. Restano sul computer del centro: BioFrame non li invia da nessuna parte. Se attivi l'accesso remoto, viaggiano cifrati fino ai tuoi dispositivi. Proteggerli però dipende anche da te.</p>
 <ul>
   <li>Metti una password all'utente di Windows e blocca lo schermo quando ti allontani (tasto Windows + L).</li>
   <li>Il file dei dati e le copie <strong>non sono cifrati</strong>: chi ha accesso al computer o alla chiavetta può leggerli. Se possibile attiva la cifratura del disco di Windows (BitLocker o Crittografia dispositivo).</li>
@@ -178,19 +199,20 @@
 </ul>
 <p>Se un atleta chiede di cancellare i suoi dati, eliminalo dalla sua scheda. Resta però nelle copie già fatte: quelle automatiche si rinnovano in 30 giorni di utilizzo, le altre vanno eliminate a mano.</p>
 <h3>Cancellare tutto dal computer</h3>
-<p>Per esempio prima di cedere il computer: disinstalla BioFrame, premi Windows + R, scrivi <code>%APPDATA%</code>, premi Invio ed elimina la cartella <code>BioFrame</code>. Non si può annullare: scarica prima una copia, se ti serve.</p>
+<p>Per esempio prima di cedere il computer: disinstalla BioFrame, premi Windows + R, scrivi <code>C:\ProgramData</code>, premi Invio ed elimina la cartella <code>BioFrame</code>. Serve un amministratore di Windows. Non si può annullare: scarica prima una copia, se ti serve.</p>
 
-<h2 id="problemi">11. Se qualcosa non va</h2>
+<h2 id="problemi">12. Se qualcosa non va</h2>
 <div class="scroll"><table>
   <tr><th>Che cosa succede</th><th>Che cosa fare</th></tr>
   <tr><td>Windows non lascia avviare l'installazione e non offre «Esegui comunque»</td><td>Controllo intelligente delle app o l'antivirus la bloccano perché manca la firma digitale. Contatta DevTub, senza disattivare le protezioni.</td></tr>
   <tr><td>«La sessione è scaduta»</td><td>Il programma è rimasto fermo per più di 12 ore. Entra di nuovo.</td></tr>
-  <tr><td>«BioFrame non risponde»</td><td>Chiudi il programma e riaprilo. I dati salvati restano.</td></tr>
+  <tr><td>«BioFrame non risponde»</td><td>Aspetta un minuto e riprova. Se continua, riavvia il computer del centro. I dati salvati restano.</td></tr>
+  <tr><td>Da telefono non si apre, sul computer del centro sì</td><td>Controlla che Tailscale sia attivo sul telefono e sul computer del centro. Se serve, ripeti <strong>Attiva accesso remoto</strong>.</td></tr>
   <tr><td>Mancano muscolo e ossa nella composizione</td><td>La pagina elenca le misure che mancano. Spesso sono il sesso dell'atleta, il polso o le pliche di addome e coscia.</td></tr>
   <tr><td>«Valori da controllare»</td><td>Controlla le unità: pliche in millimetri, circonferenze e diametri in centimetri.</td></tr>
   <tr><td>Hai eliminato qualcosa per errore</td><td>Ripristina l'ultima copia. Perdi quello che hai inserito dopo la copia.</td></tr>
 </table></div>
-<p>Questa guida si apre anche dal programma, con il tasto F1 o con l'icona del libro in alto.</p>
+<p>Questa guida si apre anche dal programma, con l'icona del libro in alto, e dal menu Start.</p>
 </main>
 </body>
 </html>

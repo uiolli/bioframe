@@ -68,15 +68,17 @@ npm test          # vitest run — funzioni pure del frontend
 ## Installer per Windows
 
 ```bash
-cd desktop
-npm install                # la prima volta
-npm run test:backend       # test con le versioni che si distribuiscono
-npm run dist               # crea desktop/release/BioFrame-Setup-<versione>.exe
+cd installer
+npm test                   # script del servizio e dell'accesso remoto
+npm run dist               # crea output/BioFrame-Setup-<versione>.exe
+npm run test:backend       # test del backend con le versioni appena impacchettate
 ```
 
-Il pacchetto non contiene dati: il database nasce al primo avvio in `%APPDATA%\BioFrame\dati` e resta anche dopo un aggiornamento o la disinstallazione. Per una nuova versione cambia `version` in `desktop/package.json`.
+Serve [Inno Setup 6](https://jrsoftware.org/isdl.php). Il setup installa BioFrame come servizio di Windows: parte con il computer e si usa dal browser, su `http://localhost:48731`. «Attiva accesso remoto», nel menu Start, lo pubblica nella rete Tailscale del centro.
 
-La guida per chi usa il programma è `frontend/public/guida.html`; nell'app si apre con F1.
+Il pacchetto non contiene dati: il database nasce al primo avvio in `C:\ProgramData\BioFrame\dati` e resta anche dopo un aggiornamento o la disinstallazione. Per una nuova versione cambia `version` in `installer/package.json`.
+
+La guida per chi usa il programma è `frontend/public/guida.html`; nell'app si apre con l'icona del libro.
 
 ---
 
@@ -98,7 +100,7 @@ npm run seed -- --force   # ELIMINA tutti gli atleti esistenti e ricrea i dati d
 backend/     Express + TypeScript + better-sqlite3 (SQLite)
 frontend/    React + TypeScript + Vite + Chart.js
 shared/      types.ts — tipi condivisi tra backend e frontend
-desktop/     finestra Electron e installer per Windows
+installer/   servizio e installer per Windows
 ```
 
 Per i dettagli architetturali (pattern delle route, calcoli derivati, struttura frontend) vedi [CLAUDE.md](CLAUDE.md).
