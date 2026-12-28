@@ -1,11 +1,12 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 import { calcBodyComposition, ageFromBirthDate } from '../calculations/body-composition'
 import type { Athlete } from '../../../shared/types'
 
 export const bodyCompositionSchema = z.object({
-  date: z.string(),
+  date: dateField,
   height_cm: z.number().positive(),
   weight_kg: z.number().positive(),
   notes: z.string().optional(),
@@ -25,7 +26,7 @@ export default function bodyCompositionRouter(db: Database.Database): Router {
 
   router.get('/:athleteId/body-composition', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM body_composition_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM body_composition_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

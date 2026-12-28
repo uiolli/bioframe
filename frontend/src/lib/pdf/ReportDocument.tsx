@@ -2,18 +2,20 @@ import { Document } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import CoverPage from './CoverPage'
 import SectionPage from './SectionPage'
-import ClosingPage from './ClosingPage'
+import ClosingPage, { type DomainSummary } from './ClosingPage'
 import SomatotypeSection from './sections/SomatotypeSection'
 import SilhouettePage from './sections/SilhouettePage'
-import { resolveMeasures, toFigure } from '../silhouette/measures'
+import { formatDay, resolveMeasures, toFigure } from '../silhouette/measures'
 import type { DetailKey } from '../silhouette/geometry'
-import BodyCompSection from './sections/BodyCompSection'
 import CompositionSection from './sections/CompositionSection'
 import { num, withFullComposition } from '../composition'
 import StrengthSection from './sections/StrengthSection'
-import EnduranceSection from './sections/EnduranceSection'
+import LevelGauge from './sections/LevelGauge'
 import { REPORT_TEXTS } from './reportTexts'
-import { interpret } from './interpretations'
+import { interpret, type Reading } from './interpretations'
+import { changeText, fixed, time, timeChangeText, withUnit } from './pdfFormat'
+import { BMI_BANDS, VO2_BANDS, bandIndex } from '../levels'
+import { sectionLabel } from '../reportSections'
 import type {
   Athlete, Center, SomatotypeMeasurement, BodyCompositionMeasurement,
   DexaMeasurement, StrengthMeasurement, EnduranceMeasurement, FlexibilityMeasurement,
@@ -50,49 +52,16 @@ export interface ReportData {
   }
 }
 
-function fmtDate(iso: string) {
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
-}
-
-function fmtTime(s?: number): string {
-  if (s == null) return '-'
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const sec = Math.round(s % 60)
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
-  return `${m}:${String(sec).padStart(2, '0')}`
-}
-
-function deltaTimeStr(prev: number | undefined, curr: number | undefined): string {
-  if (prev == null || curr == null) return ''
-  const d = curr - prev
-  const abs = Math.abs(d)
-  const sign = d > 0 ? '+' : '-'
-  const m = Math.floor(abs / 60)
-  const s = Math.round(abs % 60)
-  return `${sign}${m}'${String(s).padStart(2, '0')}`
-}
-
-function deltaStr(prev: number | undefined, curr: number | undefined, digits = 1): string {
-  if (prev == null || curr == null) return ''
-  const d = curr - prev
-  return `${d > 0 ? '+' : ''}${d.toFixed(digits)}`
-}
-
-type TrendArrow = 'up' | 'down' | 'stable'
-
-function trendArrow(prev: number | undefined, curr: number | undefined, higherBetter = true): TrendArrow {
-  if (prev == null || curr == null || Math.abs(curr - prev) < 0.01) return 'stable'
-  return (higherBetter ? curr > prev : curr < prev) ? 'up' : 'down'
-}
+const TEST_NAMES = { cooper: 'Cooper', beep: 'Beep test', manual: 'Valore inserito' }
+const passed = (v?: number | null) => v == null ? '-' : v ? 'Superato' : 'Non superato'
 
 export default function ReportDocument({ data }: { data: ReportData }) {
   const { athlete, center, reportDate, sections } = data
   const sex = athlete.sex ?? 'M'
 
-  const domainSummaries: { key: string; keyValue: string; trend: TrendArrow; oneLiner: string }[] = []
-  const interpTexts: Record<string, string> = {}
+  const domains: DomainSummary[] = []
+  const readings: [string, Reading][] = []
+  const page = { athleteName: athlete.name, reportDate, center }
   const sectionPages: ReactNode[] = []
 
   // ---------- Somatotype ----------
@@ -100,29 +69,29 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.somatotype
     const last = ms[0], prev = ms[1]
     const interp = interpret.somatotype(ms)
-    interpTexts['Somatotipo'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('somatotype'), interp])
+    domains.push({
       key: 'somatotype',
       keyValue: last.category,
-      trend: trendArrow(prev?.meso, last.meso),
-      oneLiner: `Meso ${last.meso} · Endo ${last.endo} · Ecto ${last.ecto}`,
+      trend: interp.trend,
+      oneLiner: `Meso ${withUnit(last.meso)} · Endo ${withUnit(last.endo)} · Ecto ${withUnit(last.ecto)}`,
     })
     sectionPages.push(
       <SectionPage key="somatotype"
-        title="Somatotipo" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Somatotipo" {...page}
         introText={REPORT_TEXTS.somatotype.intro}
         metrics={[
-          { label: 'Endomorfia', value: String(last.endo), delta: deltaStr(prev?.endo, last.endo) },
-          { label: 'Mesomorfia', value: String(last.meso), delta: deltaStr(prev?.meso, last.meso) },
-          { label: 'Ectomorfia', value: String(last.ecto), delta: deltaStr(prev?.ecto, last.ecto) },
+          { label: 'Endomorfia', value: withUnit(last.endo), delta: changeText(prev?.endo, last.endo, prev?.date) },
+          { label: 'Mesomorfia', value: withUnit(last.meso), delta: changeText(prev?.meso, last.meso, prev?.date) },
+          { label: 'Ectomorfia', value: withUnit(last.ecto), delta: changeText(prev?.ecto, last.ecto, prev?.date) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), Endo: String(m.endo), Meso: String(m.meso), Ecto: String(m.ecto), Categoria: m.category }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), Endo: withUnit(m.endo), Meso: withUnit(m.meso), Ecto: withUnit(m.ecto), Categoria: m.category }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Endo', key: 'Endo' },
           { header: 'Meso', key: 'Meso' }, { header: 'Ecto', key: 'Ecto' },
           { header: 'Categoria', key: 'Categoria' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
         visual={<SomatotypeSection measurement={last} figure={toFigure(resolveMeasures(last, data.anthropometry, sex))} />}
       />
     )
@@ -132,7 +101,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     if (data.silhouette && current && previous) {
       sectionPages.push(
         <SilhouettePage key="silhouette"
-          athleteName={athlete.name} reportDate={reportDate} center={center}
+          {...page}
           current={resolveMeasures(current, data.anthropometry, sex)}
           previous={resolveMeasures(previous, data.anthropometry, sex)}
           details={data.silhouette.details}
@@ -149,28 +118,28 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const [last, prev] = composed
     const c = last.composition, p = prev?.composition
     const interp = interpret.composition(composed)
-    interpTexts['Composizione corporea'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('bodyComposition'), interp])
+    domains.push({
       key: 'bodyComposition',
       keyValue: `${num(c.fat_pct)}% grasso`,
-      trend: trendArrow(p?.fat_pct, c.fat_pct, false),
+      trend: interp.trend,
       oneLiner: `Muscolo ${num(c.muscle_kg)} kg · Ossa ${num(c.bone_kg)} kg (stime)`,
     })
     sectionPages.push(
       <SectionPage key="composition"
-        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Composizione corporea" {...page}
         introText={REPORT_TEXTS.composition.intro}
         metrics={[
-          { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: deltaStr(p?.fat_pct, c.fat_pct).replace('.', ',') },
-          { label: 'Muscolo', value: `${num(c.muscle_kg)} kg`, delta: deltaStr(p?.muscle_kg, c.muscle_kg).replace('.', ',') },
+          { label: 'Grasso corporeo', value: `${num(c.fat_pct)}%`, delta: changeText(p?.fat_pct, c.fat_pct, prev?.date) },
+          { label: 'Muscolo', value: `${num(c.muscle_kg)} kg`, delta: changeText(p?.muscle_kg, c.muscle_kg, prev?.date) },
           { label: 'Ossa', value: `${num(c.bone_kg)} kg` },
         ]}
         tableData={composed.map(m => ({
-          Data: fmtDate(m.date), Peso: `${num(m.weight_kg)} kg`, Grasso: `${num(m.composition.fat_pct)}%`,
+          Data: formatDay(m.date), Peso: `${num(m.weight_kg)} kg`, Grasso: `${num(m.composition.fat_pct)}%`,
           Muscolo: `${num(m.composition.muscle_kg)} kg`, Ossa: `${num(m.composition.bone_kg)} kg`,
         }))}
         tableCols={['Data', 'Peso', 'Grasso', 'Muscolo', 'Ossa'].map(k => ({ header: k, key: k }))}
-        interpretationText={interp}
+        interpretationText={interp.text}
         visual={<CompositionSection measurement={last} previous={prev} />}
       />
     )
@@ -178,50 +147,50 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.bodyComposition
     const last = ms[0], prev = ms[1]
     const interp = interpret.bodyComposition(ms)
-    interpTexts['Composizione corporea'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('bodyComposition'), interp])
+    domains.push({
       key: 'bodyComposition',
-      keyValue: `${last.body_fat_pct.toFixed(1)}% BF`,
-      trend: trendArrow(prev?.body_fat_pct, last.body_fat_pct, false),
-      oneLiner: `BMI ${last.bmi.toFixed(1)} · Massa magra ${last.lean_mass_kg.toFixed(1)} kg`,
+      keyValue: `${fixed(last.body_fat_pct, 1)}% grasso`,
+      trend: interp.trend,
+      oneLiner: `BMI ${fixed(last.bmi, 1)} · Massa magra ${fixed(last.lean_mass_kg, 1)} kg`,
     })
     sectionPages.push(
       <SectionPage key="bodyComp"
-        title="Composizione Corporea" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Composizione corporea" {...page}
         introText={REPORT_TEXTS.bodyComposition.intro}
         metrics={[
-          { label: 'BMI', value: last.bmi.toFixed(1), delta: deltaStr(prev?.bmi, last.bmi) },
-          { label: 'Grasso corporeo', value: `${last.body_fat_pct.toFixed(1)}%`, delta: deltaStr(prev?.body_fat_pct, last.body_fat_pct) },
-          { label: 'Massa magra', value: `${last.lean_mass_kg.toFixed(1)} kg`, delta: deltaStr(prev?.lean_mass_kg, last.lean_mass_kg) },
+          { label: 'BMI', value: fixed(last.bmi, 1), delta: changeText(prev?.bmi, last.bmi, prev?.date) },
+          { label: 'Grasso corporeo', value: `${fixed(last.body_fat_pct, 1)}%`, delta: changeText(prev?.body_fat_pct, last.body_fat_pct, prev?.date) },
+          { label: 'Massa magra', value: `${fixed(last.lean_mass_kg, 1)} kg`, delta: changeText(prev?.lean_mass_kg, last.lean_mass_kg, prev?.date) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), BMI: m.bmi.toFixed(1), 'Grasso %': m.body_fat_pct.toFixed(1), 'Massa magra': `${m.lean_mass_kg.toFixed(1)} kg`, Peso: `${m.weight_kg} kg` }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), BMI: fixed(m.bmi, 1), 'Grasso %': fixed(m.body_fat_pct, 1), 'Massa magra': `${fixed(m.lean_mass_kg, 1)} kg`, Peso: withUnit(m.weight_kg, ' kg') }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'BMI', key: 'BMI' },
           { header: 'Grasso %', key: 'Grasso %' }, { header: 'Massa magra', key: 'Massa magra' },
           { header: 'Peso', key: 'Peso' },
         ]}
-        interpretationText={interp}
-        visual={<BodyCompSection measurement={last} />}
+        interpretationText={interp.text}
+        visual={<LevelGauge title="Indice di massa corporea (BMI), classi OMS" value={last.bmi} bands={BMI_BANDS}
+          caption={`BMI ${fixed(last.bmi, 1)}: ${BMI_BANDS[bandIndex(last.bmi, BMI_BANDS)].label}. Il BMI non distingue il muscolo dal grasso.`} />}
       />
     )
   }
 
   if (sections.includes('bodyComposition') && data.dexa.length > 0) {
     const last = data.dexa[0]
-    const value = (v: number | null | undefined, digits: number, unit = '') => v == null ? '-' : `${num(v, digits).replace('−', '-')}${unit}`
     sectionPages.push(
       <SectionPage key="dexa"
-        title="Densità Ossea (DEXA)" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Densità ossea (DEXA)" {...page}
         introText={REPORT_TEXTS.dexa.intro}
         metrics={[
-          { label: 'Contenuto minerale', value: value(last.bmc_kg, 2, ' kg') },
-          { label: 'Densità (g/cm²)', value: value(last.bmd_g_cm2, 3) },
-          { label: 'Z-score', value: value(last.z_score, 1) },
-          { label: 'T-score', value: value(last.t_score, 1) },
+          { label: 'Contenuto minerale', value: fixed(last.bmc_kg, 2, ' kg') },
+          { label: 'Densità (g/cm²)', value: fixed(last.bmd_g_cm2, 3) },
+          { label: 'Z-score', value: fixed(last.z_score, 1) },
+          { label: 'T-score', value: fixed(last.t_score, 1) },
         ]}
         tableData={data.dexa.map(m => ({
-          Data: fmtDate(m.date), Contenuto: value(m.bmc_kg, 2, ' kg'), Densita: value(m.bmd_g_cm2, 3),
-          Z: value(m.z_score, 1), T: value(m.t_score, 1), Note: m.notes ?? '',
+          Data: formatDay(m.date), Contenuto: fixed(m.bmc_kg, 2, ' kg'), Densita: fixed(m.bmd_g_cm2, 3),
+          Z: fixed(m.z_score, 1), T: fixed(m.t_score, 1), Note: m.notes ?? '',
         }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Contenuto', key: 'Contenuto' }, { header: 'g/cm²', key: 'Densita' },
@@ -238,29 +207,29 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.strength
     const last = ms[0], prev = ms[1]
     const interp = interpret.strength(ms)
-    interpTexts['Forza'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('strength'), interp])
+    domains.push({
       key: 'strength',
-      keyValue: last.squat_rel ? `${last.squat_rel.toFixed(2)}x BW` : '-',
-      trend: trendArrow(prev?.squat_rel, last.squat_rel),
-      oneLiner: `Squat ${last.squat_1rm_kg ?? '-'} kg · Stacco ${last.deadlift_1rm_kg ?? '-'} kg`,
+      keyValue: last.squat_rel != null ? `Squat ${fixed(last.squat_rel, 2)} volte il peso` : '-',
+      trend: interp.trend,
+      oneLiner: `Squat ${withUnit(last.squat_1rm_kg, ' kg')} · Stacco ${withUnit(last.deadlift_1rm_kg, ' kg')}`,
     })
     sectionPages.push(
       <SectionPage key="strength"
-        title="Forza Massimale" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Forza massimale" {...page}
         introText={REPORT_TEXTS.strength.intro}
         metrics={[
-          { label: 'Squat 1RM', value: last.squat_1rm_kg ? `${last.squat_1rm_kg} kg` : '-', delta: deltaStr(prev?.squat_1rm_kg, last.squat_1rm_kg, 0) },
-          { label: 'Panca 1RM', value: last.bench_1rm_kg ? `${last.bench_1rm_kg} kg` : '-', delta: deltaStr(prev?.bench_1rm_kg, last.bench_1rm_kg, 0) },
-          { label: 'Stacco 1RM', value: last.deadlift_1rm_kg ? `${last.deadlift_1rm_kg} kg` : '-', delta: deltaStr(prev?.deadlift_1rm_kg, last.deadlift_1rm_kg, 0) },
+          { label: 'Squat 1RM', value: withUnit(last.squat_1rm_kg, ' kg'), delta: changeText(prev?.squat_1rm_kg, last.squat_1rm_kg, prev?.date) },
+          { label: 'Panca 1RM', value: withUnit(last.bench_1rm_kg, ' kg'), delta: changeText(prev?.bench_1rm_kg, last.bench_1rm_kg, prev?.date) },
+          { label: 'Stacco 1RM', value: withUnit(last.deadlift_1rm_kg, ' kg'), delta: changeText(prev?.deadlift_1rm_kg, last.deadlift_1rm_kg, prev?.date) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), Squat: m.squat_1rm_kg ? `${m.squat_1rm_kg} kg` : '-', Panca: m.bench_1rm_kg ? `${m.bench_1rm_kg} kg` : '-', Stacco: m.deadlift_1rm_kg ? `${m.deadlift_1rm_kg} kg` : '-', BW: `${m.body_weight_kg} kg` }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), Squat: withUnit(m.squat_1rm_kg, ' kg'), Panca: withUnit(m.bench_1rm_kg, ' kg'), Stacco: withUnit(m.deadlift_1rm_kg, ' kg'), BW: withUnit(m.body_weight_kg, ' kg') }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Squat', key: 'Squat' },
           { header: 'Panca', key: 'Panca' }, { header: 'Stacco', key: 'Stacco' },
           { header: 'Peso corp.', key: 'BW' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
         visual={<StrengthSection measurement={last} />}
       />
     )
@@ -271,30 +240,31 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.endurance
     const last = ms[0], prev = ms[1]
     const interp = interpret.endurance(ms)
-    interpTexts['Resistenza'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('endurance'), interp])
+    domains.push({
       key: 'endurance',
-      keyValue: `VO2max ${last.vo2max}`,
-      trend: trendArrow(prev?.vo2max, last.vo2max),
+      keyValue: `VO2max ${withUnit(last.vo2max)}`,
+      trend: interp.trend,
       oneLiner: 'ml/kg/min',
     })
     sectionPages.push(
       <SectionPage key="endurance"
-        title="Resistenza Aerobica" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Resistenza aerobica" {...page}
         introText={REPORT_TEXTS.endurance.intro}
         metrics={[
-          { label: 'VO2max', value: String(last.vo2max), delta: deltaStr(prev?.vo2max, last.vo2max) },
-          { label: 'FC riposo', value: last.resting_hr ? `${last.resting_hr} bpm` : '-', delta: deltaStr(prev?.resting_hr, last.resting_hr, 0) },
-          { label: 'Soglia anaerobica', value: last.anaerobic_threshold_hr ? `${last.anaerobic_threshold_hr} bpm` : '-', delta: '' },
+          { label: 'VO2max', value: withUnit(last.vo2max), delta: changeText(prev?.vo2max, last.vo2max, prev?.date) },
+          { label: 'FC riposo', value: withUnit(last.resting_hr, ' bpm'), delta: changeText(prev?.resting_hr, last.resting_hr, prev?.date, 0) },
+          { label: 'Soglia anaerobica', value: withUnit(last.anaerobic_threshold_hr, ' bpm') },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), Test: m.test_type, Valore: String(m.test_value), VO2max: String(m.vo2max), 'FC rip.': m.resting_hr ? String(m.resting_hr) : '-' }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), Test: TEST_NAMES[m.test_type], Valore: withUnit(m.test_value), VO2max: withUnit(m.vo2max), 'FC rip.': withUnit(m.resting_hr) }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Test', key: 'Test' },
           { header: 'Valore', key: 'Valore' }, { header: 'VO2max', key: 'VO2max' },
           { header: 'FC rip.', key: 'FC rip.' },
         ]}
-        interpretationText={interp}
-        visual={<EnduranceSection measurement={last} />}
+        interpretationText={interp.text}
+        visual={<LevelGauge title="VO2max in ml/kg/min" value={last.vo2max} bands={VO2_BANDS}
+          caption={`VO2max ${withUnit(last.vo2max)}: ${VO2_BANDS[bandIndex(last.vo2max, VO2_BANDS)].label}. Fasce orientative, uguali per ogni età e per uomini e donne.`} />}
       />
     )
   }
@@ -304,28 +274,28 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.flexibility
     const last = ms[0], prev = ms[1]
     const interp = interpret.flexibility(ms)
-    interpTexts['Flessibilita'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('flexibility'), interp])
+    domains.push({
       key: 'flexibility',
-      keyValue: last.sit_reach_cm != null ? `${last.sit_reach_cm} cm` : '-',
-      trend: trendArrow(prev?.sit_reach_cm, last.sit_reach_cm),
-      oneLiner: `Deep Squat ${last.deep_squat_score ?? '-'}/3`,
+      keyValue: `Sit & Reach ${withUnit(last.sit_reach_cm, ' cm')}`,
+      trend: interp.trend,
+      oneLiner: `Deep Squat ${withUnit(last.deep_squat_score, '/3')}`,
     })
     sectionPages.push(
       <SectionPage key="flexibility"
-        title="Flessibilita" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Flessibilità" {...page}
         introText={REPORT_TEXTS.flexibility.intro}
         metrics={[
-          { label: 'Sit & Reach', value: last.sit_reach_cm != null ? `${last.sit_reach_cm} cm` : '-', delta: deltaStr(prev?.sit_reach_cm, last.sit_reach_cm) },
-          { label: 'Deep Squat FMS', value: last.deep_squat_score != null ? `${last.deep_squat_score}/3` : '-', delta: '' },
-          { label: 'SLR', value: last.straight_leg_raise_deg != null ? `${last.straight_leg_raise_deg} gradi` : '-', delta: '' },
+          { label: 'Sit & Reach', value: withUnit(last.sit_reach_cm, ' cm'), delta: changeText(prev?.sit_reach_cm, last.sit_reach_cm, prev?.date) },
+          { label: 'Deep Squat FMS', value: withUnit(last.deep_squat_score, '/3') },
+          { label: 'Straight Leg Raise', value: withUnit(last.straight_leg_raise_deg, ' gradi') },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), 'Sit&Reach': m.sit_reach_cm != null ? `${m.sit_reach_cm} cm` : '-', 'Deep Squat': m.deep_squat_score != null ? `${m.deep_squat_score}/3` : '-', SLR: m.straight_leg_raise_deg != null ? `${m.straight_leg_raise_deg} grad.` : '-' }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), 'Sit&Reach': withUnit(m.sit_reach_cm, ' cm'), 'Deep Squat': withUnit(m.deep_squat_score, '/3'), SLR: withUnit(m.straight_leg_raise_deg, ' grad.') }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Sit&Reach', key: 'Sit&Reach' },
           { header: 'Deep Squat', key: 'Deep Squat' }, { header: 'SLR', key: 'SLR' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
       />
     )
   }
@@ -335,28 +305,28 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.speed
     const last = ms[0], prev = ms[1]
     const interp = interpret.speed(ms)
-    interpTexts['Velocita'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('speed'), interp])
+    domains.push({
       key: 'speed',
-      keyValue: last.vertical_jump_cm != null ? `${last.vertical_jump_cm} cm` : '-',
-      trend: trendArrow(prev?.vertical_jump_cm, last.vertical_jump_cm),
-      oneLiner: `10m: ${last.sprint_10m_s ?? '-'}s · Potenza: ${last.watts_estimated ?? '-'} W`,
+      keyValue: `Salto ${withUnit(last.vertical_jump_cm, ' cm')}`,
+      trend: interp.trend,
+      oneLiner: `10 m: ${withUnit(last.sprint_10m_s, ' s')} · Potenza: ${withUnit(last.watts_estimated, ' W')}`,
     })
     sectionPages.push(
       <SectionPage key="speed"
-        title="Velocita e Potenza" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Velocità e potenza" {...page}
         introText={REPORT_TEXTS.speed.intro}
         metrics={[
-          { label: '10m sprint', value: last.sprint_10m_s != null ? `${last.sprint_10m_s}s` : '-', delta: deltaStr(prev?.sprint_10m_s, last.sprint_10m_s) },
-          { label: 'Salto verticale', value: last.vertical_jump_cm != null ? `${last.vertical_jump_cm} cm` : '-', delta: deltaStr(prev?.vertical_jump_cm, last.vertical_jump_cm) },
-          { label: 'Potenza stimata', value: last.watts_estimated != null ? `${last.watts_estimated} W` : '-', delta: '' },
+          { label: 'Sprint 10 m', value: withUnit(last.sprint_10m_s, ' s'), delta: changeText(prev?.sprint_10m_s, last.sprint_10m_s, prev?.date, 2) },
+          { label: 'Salto verticale', value: withUnit(last.vertical_jump_cm, ' cm'), delta: changeText(prev?.vertical_jump_cm, last.vertical_jump_cm, prev?.date) },
+          { label: 'Potenza stimata', value: withUnit(last.watts_estimated, ' W') },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), '10m': m.sprint_10m_s != null ? `${m.sprint_10m_s}s` : '-', '30m': m.sprint_30m_s != null ? `${m.sprint_30m_s}s` : '-', 'Salto vert.': m.vertical_jump_cm != null ? `${m.vertical_jump_cm} cm` : '-' }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), '10 m': withUnit(m.sprint_10m_s, ' s'), '30 m': withUnit(m.sprint_30m_s, ' s'), Potenza: withUnit(m.watts_estimated, ' W'), 'Salto vert.': withUnit(m.vertical_jump_cm, ' cm') }))}
         tableCols={[
-          { header: 'Data', key: 'Data' }, { header: '10m', key: '10m' },
-          { header: '30m', key: '30m' }, { header: 'Salto vert.', key: 'Salto vert.' },
+          { header: 'Data', key: 'Data' }, { header: '10 m', key: '10 m' },
+          { header: '30 m', key: '30 m' }, { header: 'Salto vert.', key: 'Salto vert.' }, { header: 'Potenza', key: 'Potenza' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
       />
     )
   }
@@ -366,28 +336,28 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.running
     const last = ms[0], prev = ms[1]
     const interp = interpret.running(ms)
-    interpTexts['Running'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('running'), interp])
+    domains.push({
       key: 'running',
-      keyValue: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-',
-      trend: trendArrow(prev?.dist_10km_s, last.dist_10km_s, false),
-      oneLiner: `5km: ${fmtTime(last.dist_5000m_s)} · Mezza: ${fmtTime(last.dist_half_s)}`,
+      keyValue: `10 km in ${time(last.dist_10km_s)}`,
+      trend: interp.trend,
+      oneLiner: `5 km: ${time(last.dist_5000m_s)} · Mezza: ${time(last.dist_half_s)}`,
     })
     sectionPages.push(
       <SectionPage key="running"
-        title="Running" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Corsa" {...page}
         introText={REPORT_TEXTS.running.intro}
         metrics={[
-          { label: '5 km', value: last.dist_5000m_s != null ? fmtTime(last.dist_5000m_s) : '-', delta: deltaTimeStr(prev?.dist_5000m_s, last.dist_5000m_s) },
-          { label: '10 km', value: last.dist_10km_s != null ? fmtTime(last.dist_10km_s) : '-', delta: deltaTimeStr(prev?.dist_10km_s, last.dist_10km_s) },
-          { label: 'Mezza maratona', value: last.dist_half_s != null ? fmtTime(last.dist_half_s) : '-', delta: deltaTimeStr(prev?.dist_half_s, last.dist_half_s) },
+          { label: '5 km', value: time(last.dist_5000m_s), delta: timeChangeText(prev?.dist_5000m_s, last.dist_5000m_s, prev?.date) },
+          { label: '10 km', value: time(last.dist_10km_s), delta: timeChangeText(prev?.dist_10km_s, last.dist_10km_s, prev?.date) },
+          { label: 'Mezza maratona', value: time(last.dist_half_s), delta: timeChangeText(prev?.dist_half_s, last.dist_half_s, prev?.date) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), '5 km': fmtTime(m.dist_5000m_s), '10 km': fmtTime(m.dist_10km_s), Mezza: fmtTime(m.dist_half_s), Maratona: fmtTime(m.dist_marathon_s) }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), '5 km': time(m.dist_5000m_s), '10 km': time(m.dist_10km_s), Mezza: time(m.dist_half_s), Maratona: time(m.dist_marathon_s) }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: '5 km', key: '5 km' },
           { header: '10 km', key: '10 km' }, { header: 'Mezza', key: 'Mezza' }, { header: 'Maratona', key: 'Maratona' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
       />
     )
   }
@@ -397,30 +367,30 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.anthropometry
     const last = ms[0], prev = ms[1]
     const interp = interpret.anthropometry(ms)
-    interpTexts['Antropometria'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('anthropometry'), interp])
+    domains.push({
       key: 'anthropometry',
-      keyValue: last.waist_cm != null ? `${last.waist_cm} cm` : '-',
-      trend: trendArrow(prev?.waist_cm, last.waist_cm, false),
-      oneLiner: `Fianchi ${last.hips_cm ?? '-'} cm · Braccio ${last.arm_cm ?? '-'} cm`,
+      keyValue: `Vita ${withUnit(last.waist_cm, ' cm')}`,
+      trend: interp.trend,
+      oneLiner: `Fianchi ${withUnit(last.hips_cm, ' cm')} · Braccio ${withUnit(last.arm_cm, ' cm')}`,
     })
     sectionPages.push(
       <SectionPage key="anthropometry"
-        title="Antropometria" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Circonferenze e diametri" {...page}
         introText={REPORT_TEXTS.anthropometry.intro}
         metrics={[
-          { label: 'Vita', value: last.waist_cm != null ? `${last.waist_cm} cm` : '-', delta: deltaStr(prev?.waist_cm, last.waist_cm) },
-          { label: 'Fianchi', value: last.hips_cm != null ? `${last.hips_cm} cm` : '-', delta: '' },
-          { label: 'Braccio', value: last.arm_cm != null ? `${last.arm_cm} cm` : '-', delta: deltaStr(prev?.arm_cm, last.arm_cm) },
+          { label: 'Vita', value: withUnit(last.waist_cm, ' cm'), delta: changeText(prev?.waist_cm, last.waist_cm, prev?.date) },
+          { label: 'Fianchi', value: withUnit(last.hips_cm, ' cm') },
+          { label: 'Braccio', value: withUnit(last.arm_cm, ' cm'), delta: changeText(prev?.arm_cm, last.arm_cm, prev?.date) },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), Spalle: m.shoulders_cm != null ? `${m.shoulders_cm} cm` : '-', Torace: m.chest_cm != null ? `${m.chest_cm} cm` : '-', Vita: m.waist_cm != null ? `${m.waist_cm} cm` : '-', Fianchi: m.hips_cm != null ? `${m.hips_cm} cm` : '-', Braccio: m.arm_cm != null ? `${m.arm_cm} cm` : '-', Coscia: m.thigh_cm != null ? `${m.thigh_cm} cm` : '-' }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), Spalle: withUnit(m.shoulders_cm, ' cm'), Torace: withUnit(m.chest_cm, ' cm'), Vita: withUnit(m.waist_cm, ' cm'), Fianchi: withUnit(m.hips_cm, ' cm'), Braccio: withUnit(m.arm_cm, ' cm'), Coscia: withUnit(m.thigh_cm, ' cm'), Polpaccio: withUnit(m.calf_cm, ' cm') }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'Spalle', key: 'Spalle' },
           { header: 'Torace', key: 'Torace' }, { header: 'Vita', key: 'Vita' },
           { header: 'Fianchi', key: 'Fianchi' }, { header: 'Braccio', key: 'Braccio' },
-          { header: 'Coscia', key: 'Coscia' },
+          { header: 'Coscia', key: 'Coscia' }, { header: 'Polpaccio', key: 'Polpaccio' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
       />
     )
   }
@@ -430,72 +400,73 @@ export default function ReportDocument({ data }: { data: ReportData }) {
     const ms = data.wellness
     const last = ms[0], prev = ms[1]
     const interp = interpret.wellness(ms)
-    interpTexts['Wellness'] = interp
-    domainSummaries.push({
+    readings.push([sectionLabel('wellness'), interp])
+    domains.push({
       key: 'wellness',
-      keyValue: last.readiness_score != null ? `${last.readiness_score}/10` : '-',
-      trend: trendArrow(prev?.readiness_score, last.readiness_score),
-      oneLiner: `HRV ${last.hrv_ms ?? '-'} ms · Sonno ${last.sleep_quality ?? '-'}/5`,
+      keyValue: `Prontezza ${withUnit(last.readiness_score, '/10')}`,
+      trend: interp.trend,
+      oneLiner: `Variabilità cardiaca ${withUnit(last.hrv_ms, ' ms')} · Sonno ${withUnit(last.sleep_quality, '/5')}`,
     })
     sectionPages.push(
       <SectionPage key="wellness"
-        title="Wellness" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="Benessere" {...page}
         introText={REPORT_TEXTS.wellness.intro}
         metrics={[
-          { label: 'HRV', value: last.hrv_ms != null ? `${last.hrv_ms} ms` : '-', delta: deltaStr(prev?.hrv_ms, last.hrv_ms, 0) },
-          { label: 'Prontezza', value: last.readiness_score != null ? `${last.readiness_score}/10` : '-', delta: '' },
-          { label: 'Qualita sonno', value: last.sleep_quality != null ? `${last.sleep_quality}/5` : '-', delta: '' },
+          { label: 'Variabilità cardiaca', value: withUnit(last.hrv_ms, ' ms'), delta: changeText(prev?.hrv_ms, last.hrv_ms, prev?.date, 0) },
+          { label: 'Prontezza', value: withUnit(last.readiness_score, '/10') },
+          { label: 'Qualità del sonno', value: withUnit(last.sleep_quality, '/5') },
         ]}
-        tableData={ms.map(m => ({ Data: fmtDate(m.date), HRV: m.hrv_ms != null ? `${m.hrv_ms} ms` : '-', Prontezza: m.readiness_score != null ? `${m.readiness_score}/10` : '-', Sonno: m.sleep_quality != null ? `${m.sleep_quality}/5` : '-', RPE: m.rpe != null ? String(m.rpe) : '-' }))}
+        tableData={ms.map(m => ({ Data: formatDay(m.date), HRV: withUnit(m.hrv_ms, ' ms'), Prontezza: withUnit(m.readiness_score, '/10'), Sonno: withUnit(m.sleep_quality, '/5'), RPE: withUnit(m.rpe) }))}
         tableCols={[
           { header: 'Data', key: 'Data' }, { header: 'HRV', key: 'HRV' },
           { header: 'Prontezza', key: 'Prontezza' }, { header: 'Sonno', key: 'Sonno' },
           { header: 'RPE', key: 'RPE' },
         ]}
-        interpretationText={interp}
+        interpretationText={interp.text}
       />
     )
   }
 
   // ---------- StrongFirst ----------
-  const sfHasData = data.strongfirst.sfg1.length > 0 || data.strongfirst.sfg2.length > 0 ||
-    data.strongfirst.ss.length > 0 || data.strongfirst.etk.length > 0 || data.strongfirst.pm.length > 0
-  if (sections.includes('strongfirst') && sfHasData) {
+  const { sfg1, sfg2, ss, etk, pm } = data.strongfirst
+  // Test e sessioni in un'unica cronologia
+  const kettlebell = [
+    ...sfg1.map(m => ({ ...m, name: 'Test SFG1', result: passed(m.overall_pass) })),
+    ...sfg2.map(m => ({ ...m, name: 'Test SFG2', result: passed(m.overall_pass) })),
+    ...ss.map(m => ({ ...m, name: 'Simple & Sinister', result: m.time_total_s ? `in ${time(m.time_total_s)}` : '-' })),
+    ...etk.map(m => ({ ...m, name: 'Enter the Kettlebell', result: '-' })),
+    ...pm.map(m => ({ ...m, name: 'Program Minimum', result: '-' })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
+  if (sections.includes('strongfirst') && kettlebell.length > 0) {
     const interp = interpret.strongfirst(data.strongfirst)
-    interpTexts['StrongFirst'] = interp
-    const lastSfg1 = data.strongfirst.sfg1[0]
-    const lastSs = data.strongfirst.ss[0]
-    domainSummaries.push({
+    const last = kettlebell[0], test = sfg1[0]
+    readings.push([sectionLabel('strongfirst'), interp])
+    domains.push({
       key: 'strongfirst',
-      keyValue: lastSfg1 ? `SFG1 ${lastSfg1.overall_pass ? 'OK' : '?'}` : `SS ${lastSs?.kb_weight_kg ?? '-'} kg`,
-      trend: 'stable',
-      oneLiner: interp.substring(0, 55) + '...',
+      keyValue: test ? `SFG1: ${passed(test.overall_pass).toLowerCase()}` : last.name,
+      trend: interp.trend,
+      oneLiner: `${last.name} con ${withUnit(last.kb_weight_kg, ' kg')}, ${formatDay(last.date)}`,
     })
     sectionPages.push(
       <SectionPage key="strongfirst"
-        title="StrongFirst" athleteName={athlete.name} reportDate={reportDate} center={center}
+        title="StrongFirst" {...page}
         introText={REPORT_TEXTS.strongfirst.intro}
-        metrics={lastSfg1 ? [
-          { label: 'Kettlebell', value: `${lastSfg1.kb_weight_kg ?? '?'} kg`, delta: '' },
-          { label: 'SFG1', value: lastSfg1.overall_pass ? 'SUPERATO' : 'Non superato', delta: '' },
-          { label: 'Snatch', value: lastSfg1.snatch_pass ? 'OK' : '-', delta: '' },
+        metrics={test ? [
+          { label: 'Kettlebell', value: withUnit(test.kb_weight_kg, ' kg') },
+          { label: 'Test SFG1', value: passed(test.overall_pass) },
+          { label: 'Snatch', value: passed(test.snatch_pass) },
         ] : [
-          { label: 'Sessioni S&S', value: String(data.strongfirst.ss.length), delta: '' },
-          { label: 'Sessioni ETK', value: String(data.strongfirst.etk.length), delta: '' },
-          { label: 'Sessioni PM', value: String(data.strongfirst.pm.length), delta: '' },
+          { label: 'Test SFG2', value: String(sfg2.length) },
+          { label: 'Sessioni Simple & Sinister', value: String(ss.length) },
+          { label: 'Sessioni ETK', value: String(etk.length) },
+          { label: 'Sessioni Program Minimum', value: String(pm.length) },
         ]}
-        tableData={data.strongfirst.sfg1.map(m => ({ Data: fmtDate(m.date), KB: `${m.kb_weight_kg ?? '?'} kg`, SFG1: m.overall_pass ? 'PASS' : 'FAIL', Snatch: m.snatch_pass ? 'si' : 'no', TGU: m.tgu_pass ? 'si' : 'no' }))}
-        tableCols={[
-          { header: 'Data', key: 'Data' }, { header: 'KB', key: 'KB' },
-          { header: 'SFG1', key: 'SFG1' }, { header: 'Snatch', key: 'Snatch' },
-          { header: 'TGU', key: 'TGU' },
-        ]}
-        interpretationText={interp}
+        tableData={kettlebell.map(m => ({ Data: formatDay(m.date), Prova: m.name, Kettlebell: withUnit(m.kb_weight_kg, ' kg'), Esito: m.result }))}
+        tableCols={['Data', 'Prova', 'Kettlebell', 'Esito'].map(k => ({ header: k, key: k }))}
+        interpretationText={interp.text}
       />
     )
   }
-
-  const overallText = interpret.overall(interpTexts)
 
   return (
     <Document title={`Report Atletico - ${athlete.name}`} author={center?.name ?? 'BioFrame'} creator="BioFrame">
@@ -505,8 +476,8 @@ export default function ReportDocument({ data }: { data: ReportData }) {
         athlete={athlete}
         reportDate={reportDate}
         center={center}
-        domains={domainSummaries}
-        overallText={overallText}
+        domains={domains}
+        overallText={interpret.overall(readings)}
       />
     </Document>
   )

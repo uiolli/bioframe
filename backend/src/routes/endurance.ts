@@ -1,23 +1,28 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 import { calcVo2max } from '../calculations/endurance'
 
+/** Limiti per ogni test: fermano gli errori di unità (es. km al posto di metri). */
+const LIMITS = { cooper: [600, 5000], beep: [1, 23], manual: [10, 100] } as const
+
 const schema = z.object({
-  date: z.string(),
+  date: dateField,
   test_type: z.enum(['cooper', 'beep', 'manual']),
   test_value: z.number().positive(),
   resting_hr: z.number().positive().optional(),
   anaerobic_threshold_hr: z.number().positive().optional(),
   notes: z.string().optional(),
-})
+}).refine(d => d.test_value >= LIMITS[d.test_type][0] && d.test_value <= LIMITS[d.test_type][1],
+  { path: ['test_value'], message: 'Fuori dai limiti del test' })
 
 export default function enduranceRouter(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/endurance', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM endurance_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM endurance_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

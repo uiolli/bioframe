@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import { api } from '../../api/client'
@@ -6,27 +6,15 @@ import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendGrid, { type Metric } from '../../components/TrendGrid'
 import { LEVELS } from '../../lib/palette'
+import ErrorNote from '../../components/ErrorNote'
+import { today, formatTime, parseTime, readTime } from '../../lib/dateTime'
+import { useMeasurements } from '../../lib/useMeasurements'
+import { plain } from '../../lib/format'
 import type { RunningMeasurement, NewRunningMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function parseHMS(val: string): number | undefined {
-  const parts = val.trim().split(':').map(Number)
-  if (parts.length < 2 || parts.length > 3 || parts.some(isNaN)) return undefined
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  return parts[0] * 60 + parts[1]
-}
-
-function formatHMS(secs?: number | null): string {
-  if (!secs) return ''
-  const h = Math.floor(secs / 3600)
-  const m = Math.floor((secs % 3600) / 60)
-  const s = Math.round(secs % 60)
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
 
 // ─── zone calculation ────────────────────────────────────────────────────────
 
@@ -202,10 +190,10 @@ function Vo2Panel({ fcMax, fcRest, dist5000s, dist10kms }: {
 }
 
 const METRICS: Metric<RunningMeasurement>[] = [
-  { label: '5 km', value: m => m.dist_5000m_s, format: formatHMS },
-  { label: '10 km', value: m => m.dist_10km_s, format: formatHMS },
-  { label: 'Mezza maratona', value: m => m.dist_half_s, format: formatHMS },
-  { label: 'Maratona', value: m => m.dist_marathon_s, format: formatHMS },
+  { label: '5 km', value: m => m.dist_5000m_s, format: formatTime },
+  { label: '10 km', value: m => m.dist_10km_s, format: formatTime },
+  { label: 'Mezza maratona', value: m => m.dist_half_s, format: formatTime },
+  { label: 'Maratona', value: m => m.dist_marathon_s, format: formatTime },
   { label: 'Frequenza massima', value: m => m.fc_max, unit: 'bpm' },
   { label: 'Frequenza a riposo', value: m => m.fc_rest, unit: 'bpm' },
   { label: 'Soglia aerobica', value: m => m.threshold_aerobic, unit: 'bpm' },
@@ -227,20 +215,20 @@ interface RunningForm {
   notes: string
 }
 
-const EMPTY_FORM: RunningForm = {
-  date: new Date().toISOString().split('T')[0],
+const emptyForm = (): RunningForm => ({
+  date: today(),
   t_5000m: '', t_10km: '', t_half: '', t_marathon: '',
   fc_max: undefined, fc_rest: undefined,
   threshold_aerobic: undefined, threshold_anaerobic: undefined,
   notes: '',
-}
+})
 
 const HISTORY_COLS: Column<RunningMeasurement>[] = [
-  { key: 'fc_max',              label: 'FC max',     format: v => v ? `${v} bpm` : '—' },
-  { key: 'threshold_anaerobic', label: 'Soglia an.', format: v => v ? `${v} bpm` : '—' },
-  { key: 'dist_5000m_s',        label: '5000m',      format: v => v ? formatHMS(v as number) : '—' },
-  { key: 'dist_10km_s',         label: '10 km',      format: v => v ? formatHMS(v as number) : '—' },
-  { key: 'dist_marathon_s',     label: 'Maratona',   format: v => v ? formatHMS(v as number) : '—' },
+  { key: 'fc_max',              label: 'FC max',     format: v => v ? `${plain(v)} bpm` : '—' },
+  { key: 'threshold_anaerobic', label: 'Soglia an.', format: v => v ? `${plain(v)} bpm` : '—' },
+  { key: 'dist_5000m_s',        label: '5000m',      format: v => v ? formatTime(v as number) : '—' },
+  { key: 'dist_10km_s',         label: '10 km',      format: v => v ? formatTime(v as number) : '—' },
+  { key: 'dist_marathon_s',     label: 'Maratona',   format: v => v ? formatTime(v as number) : '—' },
 ]
 
 // ─── main component ──────────────────────────────────────────────────────────
@@ -249,13 +237,10 @@ export default function RunningPage() {
   const { id } = useParams<{ id: string }>()
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
-  const [measurements, setMeasurements] = useState<RunningMeasurement[]>([])
-  const [form, setForm] = useState<RunningForm>(EMPTY_FORM)
+  const [form, setForm] = useState<RunningForm>(emptyForm)
   const [editId, setEditId] = useState<number | null>(null)
-  const [saving, setSaving] = useState(false)
+  const { measurements, error, saving, save, remove, clearError } = useMeasurements(api.running, athleteId)
   const [zoneMethod, setZoneMethod] = useState<ZoneMethod>('pct_fcmax')
-
-  useEffect(() => { api.running.list(athleteId).then(setMeasurements) }, [athleteId])
 
   const setNum = (k: keyof RunningForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value === '' ? undefined : Number(e.target.value) }))
@@ -264,40 +249,30 @@ export default function RunningPage() {
     setForm(f => ({ ...f, [k]: e.target.value }))
 
   async function handleSave() {
-    setSaving(true)
-    try {
-      const payload: NewRunningMeasurement = {
-        date: form.date,
-        dist_5000m_s:    parseHMS(form.t_5000m),
-        dist_10km_s:     parseHMS(form.t_10km),
-        dist_half_s:     parseHMS(form.t_half),
-        dist_marathon_s: parseHMS(form.t_marathon),
-        fc_max:              form.fc_max,
-        fc_rest:             form.fc_rest,
-        threshold_aerobic:   form.threshold_aerobic,
-        threshold_anaerobic: form.threshold_anaerobic,
-        notes: form.notes || undefined,
-      }
-      if (editId) {
-        const u = await api.running.update(athleteId, editId, payload)
-        setMeasurements(ms => ms.map(m => m.id === editId ? u : m))
-        setEditId(null)
-      } else {
-        const c = await api.running.create(athleteId, payload)
-        setMeasurements(ms => [c, ...ms])
-      }
-      setForm(EMPTY_FORM)
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await save(() => ({
+      date: form.date,
+      dist_5000m_s:    readTime('5000 m', form.t_5000m),
+      dist_10km_s:     readTime('10 km', form.t_10km),
+      dist_half_s:     readTime('Mezza maratona', form.t_half),
+      dist_marathon_s: readTime('Maratona', form.t_marathon),
+      fc_max:              form.fc_max,
+      fc_rest:             form.fc_rest,
+      threshold_aerobic:   form.threshold_aerobic,
+      threshold_anaerobic: form.threshold_anaerobic,
+      notes: form.notes || undefined,
+    }), editId)) return
+    setEditId(null)
+    setForm(emptyForm())
+    setView('history')
   }
 
   function startEdit(m: RunningMeasurement) {
     setForm({
       date: m.date,
-      t_5000m:    formatHMS(m.dist_5000m_s),
-      t_10km:     formatHMS(m.dist_10km_s),
-      t_half:     formatHMS(m.dist_half_s),
-      t_marathon: formatHMS(m.dist_marathon_s),
+      t_5000m:    formatTime(m.dist_5000m_s),
+      t_10km:     formatTime(m.dist_10km_s),
+      t_half:     formatTime(m.dist_half_s),
+      t_marathon: formatTime(m.dist_marathon_s),
       fc_max:              m.fc_max              ?? undefined,
       fc_rest:             m.fc_rest             ?? undefined,
       threshold_aerobic:   m.threshold_aerobic   ?? undefined,
@@ -308,13 +283,8 @@ export default function RunningPage() {
     setView('insert')
   }
 
-  async function handleDelete(measId: number) {
-    await api.running.delete(athleteId, measId)
-    setMeasurements(ms => ms.filter(m => m.id !== measId))
-  }
-
-  const dist5000s = parseHMS(form.t_5000m)
-  const dist10kms = parseHMS(form.t_10km)
+  const dist5000s = parseTime(form.t_5000m) ?? undefined
+  const dist10kms = parseTime(form.t_10km) ?? undefined
 
   return (
     <div>
@@ -331,10 +301,10 @@ export default function RunningPage() {
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
-              <div className="field-group">
-                <label>Data</label>
+              <label className="field-group">
+                <span className="field-label">Data</span>
                 <input type="date" value={form.date} onChange={setStr('date')} />
-              </div>
+              </label>
             </div>
           </div>
 
@@ -342,8 +312,8 @@ export default function RunningPage() {
             <div className="form-section-title">Tempi personali (hh:mm:ss)</div>
             <div className="form-grid">
               {([ ['5000 m', 't_5000m'], ['10 km', 't_10km'], ['Mezza maratona', 't_half'], ['Maratona', 't_marathon'] ] as [string, keyof RunningForm][]).map(([label, key]) => (
-                <div className="field-group" key={key}>
-                  <label>{label}</label>
+                <label className="field-group" key={key}>
+                  <span className="field-label">{label}</span>
                   <input
                     type="text"
                     placeholder="hh:mm:ss"
@@ -351,7 +321,7 @@ export default function RunningPage() {
                     onChange={setStr(key)}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   />
-                </div>
+                </label>
               ))}
             </div>
           </div>
@@ -359,10 +329,10 @@ export default function RunningPage() {
           <div className="form-section">
             <div className="form-section-title">Parametri cardiaci (bpm)</div>
             <div className="form-grid">
-              <div className="field-group"><label>FC max</label><input type="number" value={form.fc_max ?? ''} onChange={setNum('fc_max')} /></div>
-              <div className="field-group"><label>FC a riposo</label><input type="number" value={form.fc_rest ?? ''} onChange={setNum('fc_rest')} /></div>
-              <div className="field-group"><label>Soglia aerobica</label><input type="number" value={form.threshold_aerobic ?? ''} onChange={setNum('threshold_aerobic')} /></div>
-              <div className="field-group"><label>Soglia anaerobica (LTHR)</label><input type="number" value={form.threshold_anaerobic ?? ''} onChange={setNum('threshold_anaerobic')} /></div>
+              <label className="field-group"><span className="field-label">FC max</span><input type="number" value={form.fc_max ?? ''} onChange={setNum('fc_max')} /></label>
+              <label className="field-group"><span className="field-label">FC a riposo</span><input type="number" value={form.fc_rest ?? ''} onChange={setNum('fc_rest')} /></label>
+              <label className="field-group"><span className="field-label">Soglia aerobica</span><input type="number" value={form.threshold_aerobic ?? ''} onChange={setNum('threshold_aerobic')} /></label>
+              <label className="field-group"><span className="field-label">Soglia anaerobica (LTHR)</span><input type="number" value={form.threshold_anaerobic ?? ''} onChange={setNum('threshold_anaerobic')} /></label>
             </div>
           </div>
 
@@ -384,7 +354,7 @@ export default function RunningPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : editId ? 'Aggiorna' : 'Salva'}
             </button>
             {editId && (
-              <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(EMPTY_FORM) }}>
+              <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(emptyForm()); clearError() }}>
                 Annulla
               </button>
             )}
@@ -397,11 +367,12 @@ export default function RunningPage() {
           measurements={measurements}
           columns={HISTORY_COLS}
           onEdit={startEdit}
-          onDelete={handleDelete}
+          onDelete={remove}
         />
       )}
 
       {view === 'charts' && <TrendGrid measurements={measurements} metrics={METRICS} />}
+      <ErrorNote error={error} />
     </div>
   )
 }

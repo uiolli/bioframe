@@ -31,7 +31,7 @@ describe('anthropometry API', () => {
   })
 
   it('updates every measurement', async () => {
-    const { body } = await request(app).post(url).send({ date: '2026-01-01' })
+    const { body } = await request(app).post(url).send({ date: '2026-01-01', waist_cm: 80 })
     expect(body.shoulders_cm).toBeNull()
     const res = await request(app).put(`${url}/${body.id}`).send(FULL)
     expect(res.body).toMatchObject(FULL)

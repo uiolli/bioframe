@@ -1,22 +1,23 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 
-const schema = z.object({
-  date: z.string(),
+const schema = withSomeValue(z.object({
+  date: dateField,
   kb_weight_kg: z.number().positive().optional(),
   swing_sets: z.number().int().positive().optional(),
   swing_reps_per_set: z.number().int().positive().optional(),
   tgu_reps_per_side: z.number().int().positive().optional(),
   notes: z.string().optional(),
-})
+}))
 
 export default function strongfirstPmRouter(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/strongfirst-pm', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM strongfirst_pm WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM strongfirst_pm WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 import { insertSomatotype, somatotypeSchema } from './somatotype'
 import { bodyCompositionSchema, insertBodyComposition } from './body-composition'
 import { anthropometrySchema, insertAnthropometry } from './anthropometry'
@@ -10,7 +11,7 @@ import type { Athlete, MeasurementSession } from '../../../shared/types'
 
 const part = z.record(z.unknown()).optional()
 const schema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: dateField,
   height_cm: z.number().positive().optional(),
   weight_kg: z.number().positive().optional(),
   notes: z.string().optional(),

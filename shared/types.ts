@@ -34,6 +34,8 @@ export interface Athlete {
   sections_count?: number    // calcolato, solo in GET lista
 }
 export type NewAthlete = Omit<Athlete, 'id' | 'created_at' | 'sections_count'>
+/** Un testo vuoto cancella il valore salvato. */
+export type AthleteChanges = Partial<Omit<NewAthlete, 'sex'>> & { sex?: 'M' | 'F' | '' }
 
 export interface SomatotypeMeasurement {
   id: number
@@ -147,6 +149,7 @@ export interface SpeedMeasurement {
   id: number
   athlete_id: number
   date: string
+  body_weight_kg?: number
   sprint_10m_s?: number
   sprint_30m_s?: number
   sprint_60m_s?: number

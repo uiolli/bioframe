@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
+import { today } from '../lib/dateTime'
 import { formatDay } from '../lib/silhouette/measures'
 import { SESSION_GROUPS, buildSession, type GroupKey, type SessionForm } from '../lib/session'
 
 interface Props { athleteId: number; open: boolean; onClose: () => void; onSaved: () => void }
 
-const today = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-GG, nel fuso del PC
 const empty = (height = ''): SessionForm =>
   ({ date: today(), height, weight: '', notes: '', groups: ['skinfolds', 'girths', 'bones'], values: {} })
 const text = (v: number) => String(v).replace('.', ',')

@@ -1,32 +1,12 @@
 import { Page, View, Text } from '@react-pdf/renderer'
+import { TREND_LABELS, type Trend } from './interpretations'
 import PdfFooter from './PdfFooter'
 import { S, C } from './pdfStyles'
+import { sectionLabel } from '../reportSections'
+import { formatDay } from '../silhouette/measures'
 import type { Athlete, Center } from '@shared/types'
 
-const SECTION_LABELS: Record<string, string> = {
-  somatotype: 'Somatotipo',
-  bodyComposition: 'Composizione corporea',
-  strength: 'Forza massimale',
-  endurance: 'Resistenza aerobica',
-  flexibility: 'Flessibilita',
-  speed: 'Velocita e potenza',
-  running: 'Running',
-  anthropometry: 'Antropometria',
-  wellness: 'Wellness',
-  strongfirst: 'StrongFirst',
-}
-
-function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
-}
-
-interface DomainSummary {
-  key: string
-  keyValue: string
-  trend: 'up' | 'down' | 'stable'
-  oneLiner: string
-}
+export interface DomainSummary { key: string; keyValue: string; trend: Trend; oneLiner: string }
 
 interface Props {
   athlete: Athlete
@@ -44,22 +24,20 @@ export default function ClosingPage({ athlete, reportDate, center, domains, over
     <Page size="A4" style={S.page}>
       <View style={S.sectionHeader}>
         <Text style={S.sectionTitle}>Profilo Atletico Complessivo</Text>
-        <Text style={S.sectionAthleteLabel}>{athlete.name} · {fmtDate(reportDate)}</Text>
+        <Text style={S.sectionAthleteLabel}>{athlete.name} · {formatDay(reportDate)}</Text>
       </View>
 
       {/* Domain summary grid — 2 columns */}
       {pairs.map((pair, pi) => (
-        <View key={pi} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+        <View key={pi} wrap={false} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
           {pair.map(d => (
             <View key={d.key} style={{ flex: 1, border: '1pt solid #dddddd', borderRadius: 6, padding: 10 }}>
               <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted, textTransform: 'uppercase', marginBottom: 3 }}>
-                {SECTION_LABELS[d.key] ?? d.key}
+                {sectionLabel(d.key)}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
                 <Text style={{ fontFamily: 'Times-Bold', fontSize: 11, color: C.dark }}>{d.keyValue}</Text>
-                <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 10, color: C.dark }}>
-                  {d.trend === 'up' ? '+' : d.trend === 'down' ? '-' : '='}
-                </Text>
+                <Text style={{ fontFamily: 'Helvetica', fontSize: 7.5, color: C.muted }}>{TREND_LABELS[d.trend]}</Text>
               </View>
               <Text style={{ fontFamily: 'Helvetica', fontSize: 7.5, color: '#666666', marginTop: 2, lineHeight: 1.4 }}>{d.oneLiner}</Text>
             </View>
@@ -69,13 +47,13 @@ export default function ClosingPage({ athlete, reportDate, center, domains, over
       ))}
 
       {/* Evolutionary synthesis */}
-      <View style={[S.interpBox, { marginTop: 8 }]}>
+      <View style={[S.interpBox, { marginTop: 8 }]} wrap={false}>
         <Text style={S.interpTitle}>Sintesi evolutiva</Text>
         <Text style={S.interpText}>{overallText}</Text>
       </View>
 
       {/* Trainer notes area */}
-      <View style={{ border: '1pt dashed #cccccc', borderRadius: 6, padding: 12, marginTop: 10 }}>
+      <View style={{ border: '1pt dashed #cccccc', borderRadius: 6, padding: 12, marginTop: 10 }} wrap={false}>
         <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>
           Note del preparatore
         </Text>

@@ -1,16 +1,17 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 
-export const wellnessSchema = z.object({
-  date: z.string(),
+export const wellnessSchema = withSomeValue(z.object({
+  date: dateField,
   hrv_ms: z.number().positive().optional(),
   sleep_quality: z.number().int().min(1).max(5).optional(),
   rpe: z.number().int().min(1).max(10).optional(),
   fatigue_score: z.number().int().min(1).max(10).optional(),
   readiness_score: z.number().int().min(1).max(10).optional(),
   notes: z.string().optional(),
-})
+}))
 
 export function insertWellness(db: Database.Database, athleteId: string, d: z.infer<typeof wellnessSchema>) {
   const result = db.prepare(`
@@ -28,7 +29,7 @@ export default function wellnessRouter(db: Database.Database): Router {
 
   router.get('/:athleteId/wellness', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM wellness_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM wellness_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

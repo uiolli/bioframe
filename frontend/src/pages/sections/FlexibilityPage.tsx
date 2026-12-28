@@ -1,23 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendGrid, { type Metric } from '../../components/TrendGrid'
+import ErrorNote from '../../components/ErrorNote'
+import { today } from '../../lib/dateTime'
+import { useMeasurements } from '../../lib/useMeasurements'
+import { plain } from '../../lib/format'
 import type { FlexibilityMeasurement, NewFlexibilityMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
 
-const EMPTY: NewFlexibilityMeasurement = { date: new Date().toISOString().split('T')[0] }
+const emptyForm = (): NewFlexibilityMeasurement => ({ date: today() })
 
 const COLS: Column<FlexibilityMeasurement>[] = [
-  { key: 'sit_reach_cm',          label: 'Sit & Reach',  format: v => `${v} cm` },
-  { key: 'back_scratch_cm',       label: 'Back Scratch', format: v => `${v} cm` },
-  { key: 'straight_leg_raise_deg',label: 'SLR',          format: v => `${v}°`   },
-  { key: 'thomas_test_score',     label: 'Thomas',       format: v => `${v}/3`  },
-  { key: 'lunge_test_cm',         label: 'Lunge',        format: v => `${v} cm` },
-  { key: 'deep_squat_score',      label: 'Deep Squat',   format: v => `${v}/3`  },
+  { key: 'sit_reach_cm',          label: 'Sit & Reach',  format: v => `${plain(v)} cm` },
+  { key: 'back_scratch_cm',       label: 'Back Scratch', format: v => `${plain(v)} cm` },
+  { key: 'straight_leg_raise_deg',label: 'SLR',          format: v => `${plain(v)}°`   },
+  { key: 'thomas_test_score',     label: 'Thomas',       format: v => `${plain(v)}/3`  },
+  { key: 'lunge_test_cm',         label: 'Lunge',        format: v => `${plain(v)} cm` },
+  { key: 'deep_squat_score',      label: 'Deep Squat',   format: v => `${plain(v)}/3`  },
 ]
 
 const METRICS: Metric<FlexibilityMeasurement>[] = [
@@ -33,28 +37,18 @@ export default function FlexibilityPage() {
   const { id } = useParams<{ id: string }>()
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
-  const [measurements, setMeasurements] = useState<FlexibilityMeasurement[]>([])
-  const [form, setForm] = useState<NewFlexibilityMeasurement>(EMPTY)
+  const [form, setForm] = useState<NewFlexibilityMeasurement>(emptyForm)
   const [editId, setEditId] = useState<number | null>(null)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => { api.flexibility.list(athleteId).then(setMeasurements) }, [athleteId])
+  const { measurements, error, saving, save, remove, clearError } = useMeasurements(api.flexibility, athleteId)
 
   const setF = (k: keyof NewFlexibilityMeasurement) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: k === 'date' || k === 'notes' ? e.target.value : (e.target.value === '' ? undefined : Number(e.target.value)) }))
 
   async function handleSave() {
-    setSaving(true)
-    try {
-      if (editId) {
-        const u = await api.flexibility.update(athleteId, editId, form)
-        setMeasurements(ms => ms.map(m => m.id === editId ? u : m)); setEditId(null)
-      } else {
-        const c = await api.flexibility.create(athleteId, form)
-        setMeasurements(ms => [c, ...ms])
-      }
-      setForm(EMPTY); setView('history')
-    } finally { setSaving(false) }
+    if (!await save(() => form, editId)) return
+    setEditId(null)
+    setForm(emptyForm())
+    setView('history')
   }
 
   function startEdit(m: FlexibilityMeasurement) {
@@ -71,17 +65,12 @@ export default function FlexibilityPage() {
     setEditId(m.id); setView('insert')
   }
 
-  async function handleDelete(measId: number) {
-    await api.flexibility.delete(athleteId, measId)
-    setMeasurements(ms => ms.filter(m => m.id !== measId))
-  }
-
   function field(label: string, k: keyof NewFlexibilityMeasurement, props?: React.InputHTMLAttributes<HTMLInputElement>) {
     return (
-      <div className="field-group" key={k}>
-        <label>{label}</label>
+      <label className="field-group" key={k}>
+        <span className="field-label">{label}</span>
         <input type="number" step="0.5" value={(form[k] as number | undefined) ?? ''} onChange={setF(k)} {...props} />
-      </div>
+      </label>
     )
   }
 
@@ -95,7 +84,7 @@ export default function FlexibilityPage() {
           <div className="form-section">
             <div className="form-section-title">Data</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={form.date} onChange={setF('date')} /></label>
             </div>
           </div>
 
@@ -121,18 +110,19 @@ export default function FlexibilityPage() {
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               <Save size={14} /> {saving ? 'Salvataggio...' : editId ? 'Aggiorna' : 'Salva'}
             </button>
-            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(EMPTY) }}>Annulla</button>}
+            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(emptyForm()); clearError() }}>Annulla</button>}
           </div>
         </div>
       )}
 
       {view === 'history' && (
-        <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />
+        <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={remove} />
       )}
 
       {view === 'charts' && (
         <TrendGrid measurements={measurements} metrics={METRICS} />
       )}
+      <ErrorNote error={error} />
     </div>
   )
 }

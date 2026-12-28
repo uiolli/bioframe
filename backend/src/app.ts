@@ -50,6 +50,11 @@ export function createApp(db: Database.Database, frontendDir?: string) {
   app.delete('/api/athletes/:id', requireRole('admin'))
 
   app.use('/api/athletes', athletesRouter(db))
+  // Ogni misura appartiene a un atleta esistente
+  app.use('/api/athletes/:athleteId', (req, res, next) => {
+    if (db.prepare('SELECT 1 FROM athletes WHERE id = ?').get(req.params.athleteId)) next()
+    else res.status(404).json({ error: 'Atleta non trovato' })
+  })
   app.use('/api/athletes', sessionRouter(db))
   app.use('/api/athletes', somatotypeRouter(db))
   app.use('/api/athletes', bodyCompositionRouter(db))
@@ -75,8 +80,13 @@ export function createApp(db: Database.Database, frontendDir?: string) {
   }
 
   app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error(err.stack)
-    res.status(err.status ?? 500).json({ error: err.message })
+    // Gli errori 4xx arrivano dalla lettura del corpo; tutto il resto è un guasto e resta nel registro
+    const status = err.status && err.status < 500 ? err.status : 500
+    if (status === 500) console.error(err.stack)
+    res.status(status).json({
+      error: status === 413 ? 'I dati inviati sono troppo grandi'
+        : status < 500 ? 'Richiesta non valida' : 'Errore interno di BioFrame. Riprova.',
+    })
   })
 
   return app

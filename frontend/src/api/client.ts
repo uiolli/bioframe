@@ -1,6 +1,6 @@
 import type {
   AppStatus, Center, Role, SessionUser, UserAccount,
-  Athlete, NewAthlete, MeasurementSession, NewMeasurementSession,
+  Athlete, NewAthlete, AthleteChanges, MeasurementSession, NewMeasurementSession,
   SomatotypeMeasurement, NewSomatotypeMeasurement,
   BodyCompositionMeasurement, NewBodyCompositionMeasurement,
   DexaMeasurement, NewDexaMeasurement,
@@ -22,13 +22,13 @@ import { describeApiError } from '../lib/apiError'
 /** Emesso quando il server non riconosce più la sessione. */
 export const SESSION_EXPIRED = 'bioframe:session-expired'
 
+const NO_ANSWER = 'BioFrame non risponde. Controlla che il programma sia avviato.'
+
 async function req<T>(path: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...opts,
-  })
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts })
+    .catch(() => { throw new Error(NO_ANSWER) })
   if (res.status === 204) return undefined as T
-  const data = await res.json().catch(() => ({ error: 'BioFrame non risponde. Controlla che il programma sia avviato.' }))
+  const data = await res.json().catch(() => ({ error: NO_ANSWER }))
   // Nella pagina di accesso un 401 vuol dire password o codice errati, non sessione scaduta
   if (res.status === 401 && !['/api/login', '/api/recover'].includes(path)) window.dispatchEvent(new Event(SESSION_EXPIRED))
   if (!res.ok) throw new Error(data.error ? describeApiError(data.error) : `HTTP ${res.status}`)
@@ -61,7 +61,7 @@ export const api = {
     list: () => req<Athlete[]>('/api/athletes'),
     get: (id: number) => req<Athlete>(`/api/athletes/${id}`),
     create: (d: NewAthlete) => req<Athlete>('/api/athletes', { method: 'POST', body: JSON.stringify(d) }),
-    update: (id: number, d: Partial<NewAthlete>) => req<Athlete>(`/api/athletes/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+    update: (id: number, d: AthleteChanges) => req<Athlete>(`/api/athletes/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
     delete: (id: number) => req<void>(`/api/athletes/${id}`, { method: 'DELETE' }),
   },
   measurementSession: {

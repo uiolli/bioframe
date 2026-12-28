@@ -48,10 +48,10 @@ describe('POST /api/athletes/:id/running', () => {
     expect(res.status).toBe(400)
   })
 
-  it('creates measurement with only date (all optional fields)', async () => {
+  it('creates measurement with a single value', async () => {
     const res = await request(app)
       .post(`/api/athletes/${athleteId}/running`)
-      .send({ date: '2026-05-24' })
+      .send({ date: '2026-05-24', dist_10km_s: 2700 })
     expect(res.status).toBe(201)
     expect(res.body.fc_max).toBeNull()
   })
@@ -73,7 +73,7 @@ describe('PUT /api/athletes/:id/running/:measId', () => {
   it('returns 404 for unknown id', async () => {
     const res = await request(app)
       .put(`/api/athletes/${athleteId}/running/9999`)
-      .send({ date: '2026-05-24' })
+      .send({ date: '2026-05-24', dist_10km_s: 2700 })
     expect(res.status).toBe(404)
   })
 })

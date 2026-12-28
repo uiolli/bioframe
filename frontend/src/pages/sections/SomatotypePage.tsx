@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Calculator } from 'lucide-react'
 import { api } from '../../api/client'
@@ -10,16 +10,20 @@ import { COLORS } from '../../lib/palette'
 import RadarChart from '../../lib/RadarChart'
 import SkinfoldRadar from '../../lib/SkinfoldRadar'
 import SomatochartSports from '../../lib/SomatochartSports'
+import ErrorNote from '../../components/ErrorNote'
+import { plain } from '../../lib/format'
+import { today } from '../../lib/dateTime'
+import { useMeasurements } from '../../lib/useMeasurements'
 import type { SomatotypeMeasurement, NewSomatotypeMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
 
-const EMPTY_FORM: NewSomatotypeMeasurement = {
-  date: new Date().toISOString().split('T')[0],
+const emptyForm = (): NewSomatotypeMeasurement => ({
+  date: today(),
   height_cm: 0, weight_kg: 0,
   triceps_mm: 0, subscapular_mm: 0, suprailiac_mm: 0, calf_mm: 0,
   humerus_cm: 0, femur_cm: 0, arm_circ_cm: 0, calf_circ_cm: 0,
-}
+})
 
 /** Facoltativi: un campo vuoto non si invia, invece di valere zero. */
 const OPTIONAL: (keyof NewSomatotypeMeasurement)[] = ['wrist_cm', 'abdominal_mm', 'thigh_mm']
@@ -35,36 +39,19 @@ export default function SomatotypePage() {
   const { id } = useParams<{ id: string }>()
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
-  const [measurements, setMeasurements] = useState<SomatotypeMeasurement[]>([])
-  const [form, setForm] = useState<NewSomatotypeMeasurement>(EMPTY_FORM)
+  const [form, setForm] = useState<NewSomatotypeMeasurement>(emptyForm)
   const [editId, setEditId] = useState<number | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    api.somatotype.list(athleteId).then(setMeasurements)
-  }, [athleteId])
+  const { measurements, error, saving, save, remove, clearError } = useMeasurements(api.somatotype, athleteId)
 
   const setF = (k: keyof NewSomatotypeMeasurement) =>
     (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm(f => ({ ...f, [k]: k === 'date' ? e.target.value : e.target.value === '' && OPTIONAL.includes(k) ? undefined : Number(e.target.value) }))
 
   async function handleSave() {
-    setError('')
-    setSaving(true)
-    try {
-      if (editId) {
-        const updated = await api.somatotype.update(athleteId, editId, form)
-        setMeasurements(ms => ms.map(m => m.id === editId ? updated : m))
-        setEditId(null)
-      } else {
-        const created = await api.somatotype.create(athleteId, form)
-        setMeasurements(ms => [created, ...ms])
-      }
-      setForm(EMPTY_FORM)
-      setView('history')
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
-    setSaving(false)
+    if (!await save(() => form, editId)) return
+    setEditId(null)
+    setForm(emptyForm())
+    setView('history')
   }
 
   function startEdit(m: SomatotypeMeasurement) {
@@ -73,20 +60,15 @@ export default function SomatotypePage() {
     setView('insert')
   }
 
-  async function handleDelete(measId: number) {
-    await api.somatotype.delete(athleteId, measId)
-    setMeasurements(ms => ms.filter(m => m.id !== measId))
-  }
-
   const latest = measurements[0]
   const dates = [...measurements].reverse().map(m => m.date)
 
   function field(label: string, key: keyof NewSomatotypeMeasurement, unit: string) {
     return (
-      <div className="field-group" key={key}>
-        <label>{label} <span style={{ color: 'var(--text-muted)' }}>({unit})</span></label>
+      <label className="field-group" key={key}>
+        <span className="field-label">{label} <span style={{ color: 'var(--text-muted)' }}>({unit})</span></span>
         <input type="number" step="0.1" value={form[key] ? String(form[key]) : ''} onChange={setF(key)} placeholder="0" />
-      </div>
+      </label>
     )
   }
 
@@ -100,7 +82,7 @@ export default function SomatotypePage() {
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={form.date} onChange={setF('date')} /></label>
               {field('Altezza', 'height_cm', 'cm')}
               {field('Peso', 'weight_kg', 'kg')}
             </div>
@@ -134,12 +116,11 @@ export default function SomatotypePage() {
               {field('Polpaccio max', 'calf_circ_cm', 'cm')}
             </div>
           </div>
-          {error && <div style={{ color: 'var(--danger)', fontSize: '0.82rem', marginTop: 12 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               <Calculator size={14} /> {saving ? 'Calcolo...' : editId ? 'Aggiorna' : 'Calcola & Salva'}
             </button>
-            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(EMPTY_FORM) }}>Annulla</button>}
+            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(emptyForm()); clearError() }}>Annulla</button>}
           </div>
 
           {latest && (
@@ -147,7 +128,7 @@ export default function SomatotypePage() {
               {[['Endomorfia', latest.endo, COLORS.fat], ['Mesomorfia', latest.meso, COLORS.muscle], ['Ectomorfia', latest.ecto, COLORS.bone]].map(([label, val, color]) => (
                 <div key={String(label)} className="card" style={{ textAlign: 'center' }}>
                   <div className="hint"><span aria-hidden style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: String(color), marginRight: 6 }} />{String(label)}</div>
-                  <div style={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.1, marginTop: 4 }}>{String(val)}</div>
+                  <div style={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.1, marginTop: 4 }}>{plain(val)}</div>
                 </div>
               ))}
               <div className="card" style={{ gridColumn: '1/-1', textAlign: 'center' }}>
@@ -164,7 +145,7 @@ export default function SomatotypePage() {
           measurements={measurements}
           columns={HISTORY_COLS}
           onEdit={startEdit}
-          onDelete={handleDelete}
+          onDelete={remove}
         />
       )}
 
@@ -208,6 +189,7 @@ export default function SomatotypePage() {
           )}
         </div>
       )}
+      <ErrorNote error={error} />
     </div>
   )
 }

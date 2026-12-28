@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import SessionProvider from './session/SessionContext'
+import '@fontsource-variable/inter'
 import './index.css'
 import { Chart } from 'chart.js'
 

@@ -39,32 +39,32 @@ export default function AthleteNew() {
 
         <div className="card">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="field-group">
-              <label>Nome *</label>
+            <label className="field-group">
+              <span className="field-label">Nome *</span>
               <input value={form.name} onChange={set('name')} placeholder="Es. Luca Bianchi" autoFocus />
-            </div>
+            </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div className="field-group">
-                <label>Data di nascita</label>
+              <label className="field-group">
+                <span className="field-label">Data di nascita</span>
                 <input type="date" value={form.birth_date} onChange={set('birth_date')} />
-              </div>
-              <div className="field-group">
-                <label>Sesso</label>
+              </label>
+              <label className="field-group">
+                <span className="field-label">Sesso</span>
                 <select value={form.sex} onChange={set('sex')}>
                   <option value="">—</option>
                   <option value="M">Maschio</option>
                   <option value="F">Femmina</option>
                 </select>
-              </div>
+              </label>
             </div>
-            <div className="field-group">
-              <label>Sport / disciplina</label>
+            <label className="field-group">
+              <span className="field-label">Sport / disciplina</span>
               <input value={form.sport} onChange={set('sport')} placeholder="Es. Calcio, Nuoto, Pesistica..." />
-            </div>
-            <div className="field-group">
-              <label>Note</label>
+            </label>
+            <label className="field-group">
+              <span className="field-label">Note</span>
               <textarea value={form.notes} onChange={set('notes')} rows={3} style={{ resize: 'vertical' }} />
-            </div>
+            </label>
             {error && <div style={{ color: 'var(--danger)', fontSize: '0.82rem' }}>{error}</div>}
             <button className="btn btn-primary" onClick={save} disabled={saving} style={{ alignSelf: 'flex-start' }}>
               <Save size={14} /> {saving ? 'Salvataggio...' : 'Salva atleta'}

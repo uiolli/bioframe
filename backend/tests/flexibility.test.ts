@@ -56,14 +56,14 @@ describe('flexibility API', () => {
   })
 
   it('lists measurements newest first', async () => {
-    await request(app).post(url).send({ date: '2026-01-01' })
-    await request(app).post(url).send({ date: '2026-03-01' })
+    await request(app).post(url).send({ date: '2026-01-01', sit_reach_cm: 5 })
+    await request(app).post(url).send({ date: '2026-03-01', sit_reach_cm: 6 })
     const res = await request(app).get(url)
     expect(res.body.map((m: { date: string }) => m.date)).toEqual(['2026-03-01', '2026-01-01'])
   })
 
   it('updates every named test', async () => {
-    const { body } = await request(app).post(url).send({ date: '2026-01-01' })
+    const { body } = await request(app).post(url).send({ date: '2026-01-01', sit_reach_cm: 5 })
     const res = await request(app).put(`${url}/${body.id}`).send(FULL)
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject(FULL)

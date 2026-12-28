@@ -1,26 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Save } from 'lucide-react'
 import { api } from '../../api/client'
 import SubTabs from '../SubTabs'
 import MeasurementHistory, { type Column } from '../MeasurementHistory'
 import TrendGrid from '../TrendGrid'
+import { BMI_BANDS } from '../../lib/levels'
 import { LEVELS } from '../../lib/palette'
 import { BMI_FAT_NOTE, num } from '../../lib/composition'
+import ErrorNote from '../ErrorNote'
+import { today } from '../../lib/dateTime'
+import { useMeasurements } from '../../lib/useMeasurements'
+import { plain } from '../../lib/format'
 import type { BodyCompositionMeasurement, NewBodyCompositionMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
-const EMPTY: NewBodyCompositionMeasurement = { date: new Date().toISOString().split('T')[0], height_cm: 0, weight_kg: 0 }
+const emptyForm = (): NewBodyCompositionMeasurement => ({ date: today(), height_cm: 0, weight_kg: 0 })
 
 // ─── BMI gauge ───────────────────────────────────────────────────────────────
 
-const BMI_CATS = [
-  { max: 18.5, label: 'Sottopeso',        color: LEVELS[0] },
-  { max: 25.0, label: 'Normopeso',        color: LEVELS[1] },
-  { max: 30.0, label: 'Sovrappeso',       color: LEVELS[2] },
-  { max: 35.0, label: 'Obesità I',        color: LEVELS[3] },
-  { max: 40.0, label: 'Obesità II',       color: LEVELS[4] },
-  { max: Infinity, label: 'Obesità III',  color: LEVELS[5] },
-]
+const BMI_CATS = BMI_BANDS.map((b, i) => ({ ...b, color: LEVELS[i] }))
 
 /** Fasce del BMI sulla scala 10–45. */
 const GAUGE = `linear-gradient(to right, ${BMI_CATS.map((c, i) => {
@@ -105,46 +103,31 @@ function BmiGauge({ bmi }: { bmi: number }) {
 }
 
 const COLS: Column<BodyCompositionMeasurement>[] = [
-  { key: 'weight_kg', label: 'Peso', format: v => `${v} kg` },
+  { key: 'weight_kg', label: 'Peso', format: v => `${plain(v)} kg` },
   { key: 'bmi', label: 'BMI', format: v => String(v) },
-  { key: 'body_fat_pct', label: 'BF%', format: v => `${v}%` },
-  { key: 'lean_mass_kg', label: 'Massa magra', format: v => `${v} kg` },
+  { key: 'body_fat_pct', label: 'Grasso', format: v => `${plain(v)}%` },
+  { key: 'lean_mass_kg', label: 'Massa magra', format: v => `${plain(v)} kg` },
 ]
 
 export default function BmiPanel({ athleteId }: { athleteId: number }) {
   const [view, setView] = useState<View>('insert')
-  const [measurements, setMeasurements] = useState<BodyCompositionMeasurement[]>([])
-  const [form, setForm] = useState<NewBodyCompositionMeasurement>(EMPTY)
+  const [form, setForm] = useState<NewBodyCompositionMeasurement>(emptyForm)
   const [editId, setEditId] = useState<number | null>(null)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => { api.bodyComposition.list(athleteId).then(setMeasurements) }, [athleteId])
+  const { measurements, error, saving, save, remove, clearError } = useMeasurements(api.bodyComposition, athleteId)
 
   const setF = (k: keyof NewBodyCompositionMeasurement) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: k === 'date' || k === 'notes' ? e.target.value : Number(e.target.value) }))
 
   async function handleSave() {
-    setSaving(true)
-    try {
-      if (editId) {
-        const u = await api.bodyComposition.update(athleteId, editId, form)
-        setMeasurements(ms => ms.map(m => m.id === editId ? u : m)); setEditId(null)
-      } else {
-        const c = await api.bodyComposition.create(athleteId, form)
-        setMeasurements(ms => [c, ...ms])
-      }
-      setForm(EMPTY); setView('history')
-    } finally { setSaving(false) }
+    if (!await save(() => form, editId)) return
+    setEditId(null)
+    setForm(emptyForm())
+    setView('history')
   }
 
   function startEdit(m: BodyCompositionMeasurement) {
     setForm({ date: m.date, height_cm: m.height_cm, weight_kg: m.weight_kg, notes: m.notes })
     setEditId(m.id); setView('insert')
-  }
-
-  async function handleDelete(measId: number) {
-    await api.bodyComposition.delete(athleteId, measId)
-    setMeasurements(ms => ms.filter(m => m.id !== measId))
   }
 
   const latest = measurements[0]
@@ -164,9 +147,9 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
-              <div className="field-group"><label>Altezza (cm)</label><input type="number" step="0.1" value={form.height_cm || ''} onChange={setF('height_cm')} /></div>
-              <div className="field-group"><label>Peso (kg)</label><input type="number" step="0.1" value={form.weight_kg || ''} onChange={setF('weight_kg')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={form.date} onChange={setF('date')} /></label>
+              <label className="field-group"><span className="field-label">Altezza (cm)</span><input type="number" step="0.1" value={form.height_cm || ''} onChange={setF('height_cm')} /></label>
+              <label className="field-group"><span className="field-label">Peso (kg)</span><input type="number" step="0.1" value={form.weight_kg || ''} onChange={setF('weight_kg')} /></label>
             </div>
           </div>
 
@@ -174,7 +157,7 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
 
           {latest && !previewBmi && (
             <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
-              {[['BF%', `${latest.body_fat_pct}%`], ['Massa magra', `${latest.lean_mass_kg} kg`]].map(([l, v]) => (
+              {[['Grasso', `${num(latest.body_fat_pct)}%`], ['Massa magra', `${num(latest.lean_mass_kg)} kg`]].map(([l, v]) => (
                 <div key={String(l)} className="card" style={{ textAlign: 'center' }}>
                   <div className="label">{String(l)}</div>
                   <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: 4 }}>{String(v)}</div>
@@ -185,7 +168,7 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
 
           {previewBmi !== null && latest && (
             <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
-              {[['BF% (ultima)', `${latest.body_fat_pct}%`], ['Massa magra (ultima)', `${latest.lean_mass_kg} kg`]].map(([l, v]) => (
+              {[['Grasso (ultima)', `${num(latest.body_fat_pct)}%`], ['Massa magra (ultima)', `${num(latest.lean_mass_kg)} kg`]].map(([l, v]) => (
                 <div key={String(l)} className="card" style={{ textAlign: 'center' }}>
                   <div className="label">{String(l)}</div>
                   <div style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: 4 }}>{String(v)}</div>
@@ -198,12 +181,12 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               <Save size={14} /> {saving ? 'Salvataggio...' : editId ? 'Aggiorna' : 'Calcola & Salva'}
             </button>
-            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(EMPTY) }}>Annulla</button>}
+            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(emptyForm()); clearError() }}>Annulla</button>}
           </div>
         </div>
       )}
 
-      {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
+      {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={remove} />}
 
       {view === 'charts' && (
         <TrendGrid measurements={measurements} metrics={[
@@ -212,6 +195,7 @@ export default function BmiPanel({ athleteId }: { athleteId: number }) {
           { label: 'Massa magra, stima dal BMI', value: m => m.lean_mass_kg, unit: 'kg' },
         ]} />
       )}
+      <ErrorNote error={error} />
     </div>
   )
 }

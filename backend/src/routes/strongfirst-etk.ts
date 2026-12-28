@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 
-const schema = z.object({
-  date: z.string(),
+const schema = withSomeValue(z.object({
+  date: dateField,
   kb_weight_kg: z.number().positive().optional(),
   ladder_rungs: z.number().int().positive().optional(),
   ladder_sets: z.number().int().positive().optional(),
@@ -12,14 +13,14 @@ const schema = z.object({
   swing_sets: z.number().int().positive().optional(),
   swing_reps_per_set: z.number().int().positive().optional(),
   notes: z.string().optional(),
-})
+}))
 
 export default function strongfirstEtkRouter(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/strongfirst-etk', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM strongfirst_etk WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM strongfirst_etk WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

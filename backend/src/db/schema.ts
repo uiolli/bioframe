@@ -118,6 +118,7 @@ const SCHEMA_SQL = `
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
     athlete_id         INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
     date               TEXT NOT NULL,
+    body_weight_kg     REAL,
     sprint_10m_s       REAL, sprint_30m_s      REAL, sprint_60m_s  REAL,
     sprint_100m_s      REAL, sprint_400m_s     REAL,
     vertical_jump_cm   REAL, horizontal_jump_cm REAL,
@@ -223,6 +224,7 @@ export function initDb(dbPath?: string): Database.Database {
   for (const col of ['sprint_100m_s', 'sprint_400m_s']) {
     try { db.exec(`ALTER TABLE speed_measurements ADD COLUMN ${col} REAL`) } catch {}
   }
+  try { db.exec('ALTER TABLE speed_measurements ADD COLUMN body_weight_kg REAL') } catch {}
   // Migrate flexibility_measurements with new named tests
   for (const [col, type] of [
     ['back_scratch_cm', 'REAL'], ['straight_leg_raise_deg', 'REAL'],

@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 
-const schema = z.object({
-  date: z.string(),
+const schema = withSomeValue(z.object({
+  date: dateField,
   dist_5000m_s: z.number().positive().optional(),
   dist_10km_s: z.number().positive().optional(),
   dist_half_s: z.number().positive().optional(),
@@ -13,14 +14,14 @@ const schema = z.object({
   threshold_aerobic: z.number().positive().optional(),
   threshold_anaerobic: z.number().positive().optional(),
   notes: z.string().optional(),
-})
+}))
 
 export default function runningRouter(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/running', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM running_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM running_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

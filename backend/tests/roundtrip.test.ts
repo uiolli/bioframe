@@ -5,7 +5,7 @@ import { appAs } from './helpers'
 import { seedDemo } from '../src/seed'
 
 // I moduli di modifica rimandano la riga letta, con null al posto dei campi vuoti.
-const DOMAINS = ['somatotype', 'body-composition', 'strength', 'endurance', 'flexibility', 'anthropometry', 'wellness', 'running']
+const DOMAINS = ['somatotype', 'body-composition', 'strength', 'endurance', 'flexibility', 'speed', 'anthropometry', 'wellness', 'running']
 
 describe('una misurazione letta si può risalvare senza modifiche', () => {
   const db = initDb(':memory:')
@@ -23,15 +23,5 @@ describe('una misurazione letta si può risalvare senza modifiche', () => {
       expect(res.body).toEqual(row)
     }
     expect(tested).toBeGreaterThan(0)
-  })
-
-  // Il peso serve ai watt ma non è salvato: chi modifica lo reinserisce.
-  it('speed, reinserendo il peso', async () => {
-    const [{ id }] = (await request(app).get('/api/athletes')).body
-    const url = `/api/athletes/${id}/speed`
-    const row = (await request(app).get(url)).body[0]
-    const res = await request(app).put(`${url}/${row.id}`).send({ ...row, body_weight_kg: 70 })
-    expect(res.status).toBe(200)
-    expect(res.body.sprint_10m_s).toBe(row.sprint_10m_s)
   })
 })

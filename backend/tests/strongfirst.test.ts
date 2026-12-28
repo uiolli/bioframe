@@ -51,10 +51,10 @@ describe('POST /strongfirst-test-sfg1', () => {
     expect(res.status).toBe(400)
   })
 
-  it('creates with only date', async () => {
+  it('creates with a single value', async () => {
     const res = await request(app)
       .post(`/api/athletes/${aid}/strongfirst-test-sfg1`)
-      .send({ date: '2026-05-24' })
+      .send({ date: '2026-05-24', kb_weight_kg: 24 })
     expect(res.status).toBe(201)
     expect(res.body.snatch_pass).toBeNull()
   })
@@ -77,7 +77,7 @@ describe('PUT /strongfirst-test-sfg1/:id', () => {
   it('returns 404 for unknown id', async () => {
     const res = await request(app)
       .put(`/api/athletes/${aid}/strongfirst-test-sfg1/9999`)
-      .send({ date: '2026-05-24' })
+      .send({ date: '2026-05-24', kb_weight_kg: 24 })
     expect(res.status).toBe(404)
   })
 })

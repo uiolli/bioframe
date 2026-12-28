@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pencil, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
+import { plain } from '../lib/format'
 
 export interface Column<T> {
   key: keyof T
@@ -15,6 +16,8 @@ interface Props<T extends { id: number; date: string }> {
   onDelete: (id: number) => void
 }
 
+const day = (m: { date: string }) => new Date(m.date).toLocaleDateString('it-IT')
+
 export default function MeasurementHistory<T extends { id: number; date: string }>({
   measurements, columns, onEdit, onDelete,
 }: Props<T>) {
@@ -22,7 +25,7 @@ export default function MeasurementHistory<T extends { id: number; date: string 
   const [sortAsc, setSortAsc] = useState(false)
 
   const sorted = [...measurements].sort((a, b) =>
-    sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
+    sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date) || b.id - a.id
   )
 
   if (sorted.length === 0) {
@@ -50,7 +53,7 @@ export default function MeasurementHistory<T extends { id: number; date: string 
         }}>
           {/* Date — fixed width */}
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', flexShrink: 0, width: 90 }}>
-            {new Date(m.date).toLocaleDateString('it-IT')}
+            {day(m)}
           </span>
 
           {/* Data columns — auto-sized columns, nowrap, horizontal scroll if overflow */}
@@ -70,7 +73,7 @@ export default function MeasurementHistory<T extends { id: number; date: string 
                       {col.label}
                     </span>
                     <span style={{ color: isEmpty ? 'var(--text-muted)' : 'var(--text-primary)', fontWeight: isEmpty ? 400 : 500 }}>
-                      {isEmpty ? '—' : (col.format ? col.format(val) : String(val))}
+                      {isEmpty ? '—' : (col.format ? col.format(val) : plain(val))}
                     </span>
                   </span>
                 )
@@ -93,8 +96,8 @@ export default function MeasurementHistory<T extends { id: number; date: string 
               </>
             ) : (
               <>
-                <button className="icon-btn" onClick={() => onEdit(m)}><Pencil size={14} /></button>
-                <button className="icon-btn" onClick={() => setConfirmDelete(m.id)} style={{ color: 'var(--danger)' }}>
+                <button className="icon-btn" aria-label={`Modifica la misurazione del ${day(m)}`} title="Modifica" onClick={() => onEdit(m)}><Pencil size={14} /></button>
+                <button className="icon-btn" aria-label={`Elimina la misurazione del ${day(m)}`} title="Elimina" onClick={() => setConfirmDelete(m.id)} style={{ color: 'var(--danger)' }}>
                   <Trash2 size={14} />
                 </button>
               </>

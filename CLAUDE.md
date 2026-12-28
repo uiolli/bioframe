@@ -10,7 +10,7 @@ BioFrame is an athlete profiling tool — a monorepo with a REST API backend and
 
 ### Development (both services together)
 ```
-npm run dev          # starts backend (port 3001) + frontend (port 5173) concurrently
+npm run dev          # starts backend (port 3001) + frontend (port 5174, fixed) concurrently
 npm run install:all  # install all dependencies root + backend + frontend
 ```
 
@@ -67,6 +67,8 @@ All measurement domains follow the same REST shape mounted under `/api/athletes/
 
 **Derived values are always recomputed by the backend on write** — never passed in by the client. The `NewX` types in `shared/types.ts` (e.g., `NewSomatotypeMeasurement`) explicitly omit those fields.
 
+Unknown athlete ids get a 404 in `app.ts` before reaching the domain routers. Use `dateField` and `withSomeValue` from `validation.ts` in every measurement schema: real dates only, and at least one value besides date and notes. New `z` field names need an Italian label in `frontend/src/lib/apiError.ts`.
+
 `POST /:athleteId/session` (`routes/session.ts`) saves one measuring session: shared date, height and weight plus optional parts, all or nothing in a transaction. It reuses the schema and `insertX` function exported by each domain router; without a somatotype, height and weight go to body composition.
 
 The one exception is the 4-part body composition (`calculations/composition.ts`): it depends on the athlete's current sex, so the somatotype route computes it on every read and returns it as `composition` / `composition_missing`. It is not stored.
@@ -90,6 +92,9 @@ The one exception is the 4-part body composition (`calculations/composition.ts`)
 - `components/` — shared UI: `AthleteNav`, `SubTabs`, `StatTile`, `TrendGrid` (one chart per measure), `TrendChart` (several series, same unit), `MeasurementHistory`, `NewSessionDialog`
 - `lib/summary.ts` (summary tiles, changes, missing data) and `lib/session.ts` (new-session form → payload) are pure and tested
 - Colors have one meaning each: amber `--command` for commands and selection, red `--danger` for errors and deletion (`index.css`); muscle/meso, fat/endo, bone/ecto in `lib/palette.ts`; print tones in `lib/pdf/pdfStyles.ts`. Any other single measure is drawn in grey
+- `lib/useMeasurements.ts` — list, save, delete and error state for one domain; every section page uses it with `components/ErrorNote`. `lib/dateTime.ts` holds local dates, ages and times (never `toISOString()` for today)
+- `lib/levels.ts` — BMI, VO2max and strength thresholds, shared by screen, PDF charts and PDF texts
+- `lib/pdf/interpretations.ts` — report texts; each returns `{ text, trend }` and the final summary uses only `trend`. Descriptive domains (somatotype, composition, girths) are `neutral`: no better or worse
 - `lib/` — SVG-based visual components: `SomatochartSports`
 - `lib/silhouette/` — measurement-driven figure: `measures.ts` (matching by date, estimates, comparison) and `geometry.ts` (SVG paths, zoom boxes) are pure and tested; rendered by `components/SilhouettePanel` (screen) and `lib/pdf/SilhouettePdf` (PDF)
 

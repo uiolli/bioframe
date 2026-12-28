@@ -5,21 +5,12 @@ import { pdf } from '@react-pdf/renderer'
 import { api } from '../api/client'
 import SilhouetteReportOptions from '../components/SilhouetteReportOptions'
 import ReportDocument, { type ReportData, type SilhouetteChoice } from '../lib/pdf/ReportDocument'
+import { REPORT_SECTIONS } from '../lib/reportSections'
 import { withFullComposition } from '../lib/composition'
+import ErrorNote from '../components/ErrorNote'
+import { today } from '../lib/dateTime'
+import { errorText } from '../lib/password'
 import type { Athlete, Center } from '@shared/types'
-
-const SECTION_DEFS: { key: string; label: string }[] = [
-  { key: 'somatotype',      label: 'Somatotipo' },
-  { key: 'bodyComposition', label: 'Composizione corporea' },
-  { key: 'strength',        label: 'Forza massimale' },
-  { key: 'endurance',       label: 'Resistenza aerobica' },
-  { key: 'flexibility',     label: 'Flessibilità' },
-  { key: 'speed',           label: 'Velocità e potenza' },
-  { key: 'running',         label: 'Corsa' },
-  { key: 'anthropometry',   label: 'Circonferenze e diametri' },
-  { key: 'wellness',        label: 'Benessere' },
-  { key: 'strongfirst',     label: 'StrongFirst' },
-]
 
 export default function ReportPage() {
   const { id } = useParams<{ id: string }>()
@@ -27,16 +18,18 @@ export default function ReportPage() {
 
   const [athlete, setAthlete] = useState<Athlete | null>(null)
   const [center, setCenter] = useState<Center | null>(null)
-  const [reportDate, setReportDate] = useState(new Date().toISOString().split('T')[0])
+  const [reportDate, setReportDate] = useState(today)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [available, setAvailable] = useState<Set<string>>(new Set())
   const [silhouette, setSilhouette] = useState<SilhouetteChoice | undefined>()
+  const [error, setError] = useState('')
   const [generating, setGenerating] = useState(false)
   const [allData, setAllData] = useState<Omit<ReportData, 'athlete' | 'center' | 'reportDate' | 'sections' | 'silhouette'> | null>(null)
 
   useEffect(() => {
-    api.athletes.get(athleteId).then(setAthlete)
-    api.center.get().then(setCenter)
+    const fail = (e: unknown) => setError(errorText(e))
+    api.athletes.get(athleteId).then(setAthlete, fail)
+    api.center.get().then(setCenter, fail)
 
     Promise.all([
       api.somatotype.list(athleteId),
@@ -83,7 +76,7 @@ export default function ReportPage() {
       if (sfg1.length > 0 || sfg2.length > 0 || ss.length > 0 || etk.length > 0 || pm.length > 0) avail.add('strongfirst')
       setAvailable(avail)
       setSelected(new Set(avail))
-    })
+    }).catch(fail)
   }, [athleteId])
 
   function toggleSection(key: string) {
@@ -96,13 +89,14 @@ export default function ReportPage() {
 
   async function handleGenerate() {
     if (!athlete || !allData || selected.size === 0) return
+    setError('')
     setGenerating(true)
     try {
       const data: ReportData = {
         athlete,
         center,
         reportDate,
-        sections: SECTION_DEFS.map(s => s.key).filter(k => selected.has(k)),
+        sections: REPORT_SECTIONS.map(s => s.key).filter(k => selected.has(k)),
         ...allData,
         silhouette,
       }
@@ -113,6 +107,9 @@ export default function ReportPage() {
       a.download = `bioframe-report-${athlete.name.toLowerCase().replace(/\s+/g, '-')}-${reportDate}.pdf`
       a.click()
       URL.revokeObjectURL(url)
+    } catch (e) {
+      console.error(e)
+      setError('Il PDF non è stato creato. Riprova; se succede ancora, prova a togliere qualche sezione.')
     } finally {
       setGenerating(false)
     }
@@ -125,10 +122,10 @@ export default function ReportPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8 }}>
           {/* Date field */}
-          <div className="field-group" style={{ maxWidth: 200 }}>
-            <label>Data report</label>
+          <label className="field-group" style={{ maxWidth: 200 }}>
+            <span className="field-label">Data report</span>
             <input type="date" value={reportDate} onChange={e => setReportDate(e.target.value)} />
-          </div>
+          </label>
 
           {/* Section checklist */}
           <div>
@@ -136,7 +133,7 @@ export default function ReportPage() {
               Sezioni da includere
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
-              {SECTION_DEFS.map(s => {
+              {REPORT_SECTIONS.map(s => {
                 const isAvail = available.has(s.key)
                 const isSel = selected.has(s.key)
                 return (
@@ -178,8 +175,9 @@ export default function ReportPage() {
               disabled={generating || selected.size === 0 || !allData || !center}
             >
               <FileText size={14} />
-              {generating ? 'Generazione in corso...' : `Genera PDF (${selected.size} sezioni)`}
+              {generating ? 'Generazione in corso...' : `Genera PDF (${selected.size} ${selected.size === 1 ? 'sezione' : 'sezioni'})`}
             </button>
+            <ErrorNote error={error} />
           </div>
         </div>
       </div>

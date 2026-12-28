@@ -5,6 +5,8 @@ import MeasurementHistory, { type Column } from '../MeasurementHistory'
 import { MissingData } from './CompositionPanel'
 import { formatDay } from '../../lib/silhouette/measures'
 import { BONE_NOTE, num } from '../../lib/composition'
+import { today } from '../../lib/dateTime'
+import { errorText } from '../../lib/password'
 import type { DexaMeasurement, NewDexaMeasurement, SomatotypeMeasurement } from '@shared/types'
 
 type ValueKey = 'bmc_kg' | 'bmd_g_cm2' | 'z_score' | 't_score'
@@ -22,7 +24,7 @@ const COLS: Column<DexaMeasurement>[] = [
 // I valori restano testo finché si scrive: così si può digitare anche "-0,4".
 type Form = Record<ValueKey, string> & { date: string; notes: string }
 const emptyForm = (): Form =>
-  ({ date: new Date().toISOString().split('T')[0], bmc_kg: '', bmd_g_cm2: '', z_score: '', t_score: '', notes: '' })
+  ({ date: today(), bmc_kg: '', bmd_g_cm2: '', z_score: '', t_score: '', notes: '' })
 const note = { fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 12 }
 
 export default function BonePanel({ athleteId, somatotypes }: { athleteId: number; somatotypes: SomatotypeMeasurement[] }) {
@@ -33,7 +35,7 @@ export default function BonePanel({ athleteId, somatotypes }: { athleteId: numbe
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => { api.dexa.list(athleteId).then(setExams) }, [athleteId])
+  useEffect(() => { api.dexa.list(athleteId).then(setExams, e => setError(errorText(e))) }, [athleteId])
 
   function open(exam?: DexaMeasurement) {
     setError('')
@@ -62,12 +64,13 @@ export default function BonePanel({ athleteId, somatotypes }: { athleteId: numbe
       setExams(await api.dexa.list(athleteId))
       setForm(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally { setSaving(false) }
   }
 
   async function remove(id: number) {
-    await api.dexa.delete(athleteId, id)
+    setError('')
+    try { await api.dexa.delete(athleteId, id) } catch (e) { return setError(errorText(e)) }
     setExams(xs => xs.filter(x => x.id !== id))
     if (editId === id) setForm(null)
   }

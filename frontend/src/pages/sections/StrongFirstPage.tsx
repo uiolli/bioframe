@@ -5,6 +5,10 @@ import { api } from '../../api/client'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendGrid from '../../components/TrendGrid'
+import ErrorNote from '../../components/ErrorNote'
+import { formatTime, parseTime, readTime, today } from '../../lib/dateTime'
+import { plain } from '../../lib/format'
+import { useMeasurements } from '../../lib/useMeasurements'
 import type {
   Athlete,
   StrongfirstTestSfg1, NewStrongfirstTestSfg1,
@@ -18,22 +22,6 @@ type Section = 'sfg1' | 'sfg2' | 'ss' | 'etk' | 'pm'
 type View = 'insert' | 'history' | 'charts'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function parseHMS(val: string): number | undefined {
-  const parts = val.trim().split(':').map(Number)
-  if (parts.length < 2 || parts.length > 3 || parts.some(isNaN)) return undefined
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  return parts[0] * 60 + parts[1]
-}
-
-function formatHMS(secs?: number | null): string {
-  if (!secs) return ''
-  const h = Math.floor(secs / 3600)
-  const m = Math.floor((secs % 3600) / 60)
-  const s = Math.round(secs % 60)
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
 
 function PassBadge({ pass }: { pass?: number | null }) {
   if (pass == null) return <span style={{ color: 'var(--text-muted)' }}>—</span>
@@ -103,18 +91,16 @@ const SECTIONS: { id: Section; label: string }[] = [
 
 // ─── form initial states ─────────────────────────────────────────────────────
 
-const today = new Date().toISOString().split('T')[0]
-
-const EMPTY_SFG1 = {
-  date: today, kb_weight_kg: undefined as number | undefined,
+const emptySfg1 = () => ({
+  date: today(), kb_weight_kg: undefined as number | undefined,
   body_weight_kg: undefined as number | undefined,
   snatch_reps: undefined as number | undefined, snatch_time_str: '',
   tgu_pass: undefined as number | undefined, press_pass: undefined as number | undefined,
   deadlift_pass: undefined as number | undefined, notes: '',
-}
+})
 
-const EMPTY_SFG2 = {
-  date: today, kb_weight_kg: undefined as number | undefined,
+const emptySfg2 = () => ({
+  date: today(), kb_weight_kg: undefined as number | undefined,
   double_kb_weight_kg: undefined as number | undefined,
   body_weight_kg: undefined as number | undefined,
   snatch_pass: undefined as number | undefined, tgu_pass: undefined as number | undefined,
@@ -122,43 +108,43 @@ const EMPTY_SFG2 = {
   double_front_squat_pass: undefined as number | undefined,
   pistol_squat_pass: undefined as number | undefined,
   double_cj_pass: undefined as number | undefined, notes: '',
-}
+})
 
-const EMPTY_SS = {
-  date: today, kb_weight_kg: undefined as number | undefined,
+const emptySs = () => ({
+  date: today(), kb_weight_kg: undefined as number | undefined,
   swings_sets: undefined as number | undefined,
   swings_reps_per_set: undefined as number | undefined,
   tgu_reps_per_side: undefined as number | undefined,
   time_total_str: '', notes: '',
-}
+})
 
-const EMPTY_ETK = {
-  date: today, kb_weight_kg: undefined as number | undefined,
+const emptyEtk = () => ({
+  date: today(), kb_weight_kg: undefined as number | undefined,
   ladder_rungs: undefined as number | undefined, ladder_sets: undefined as number | undefined,
   pullup_sets: undefined as number | undefined, pullup_reps: undefined as number | undefined,
   swing_sets: undefined as number | undefined, swing_reps_per_set: undefined as number | undefined,
   notes: '',
-}
+})
 
-const EMPTY_PM = {
-  date: today, kb_weight_kg: undefined as number | undefined,
+const emptyPm = () => ({
+  date: today(), kb_weight_kg: undefined as number | undefined,
   swing_sets: undefined as number | undefined,
   swing_reps_per_set: undefined as number | undefined,
   tgu_reps_per_side: undefined as number | undefined, notes: '',
-}
+})
 
 // ─── history columns ─────────────────────────────────────────────────────────
 
 const SFG1_COLS: Column<StrongfirstTestSfg1>[] = [
-  { key: 'kb_weight_kg', label: 'KB (kg)',    format: v => v ? `${v} kg` : '—' },
+  { key: 'kb_weight_kg', label: 'KB (kg)',    format: v => v ? `${plain(v)} kg` : '—' },
   { key: 'snatch_reps',  label: 'Snatch rep', format: v => v != null ? String(v) : '—' },
-  { key: 'snatch_time_s',label: 'Snatch t.',  format: v => v ? formatHMS(v as number) : '—' },
+  { key: 'snatch_time_s',label: 'Snatch t.',  format: v => v ? formatTime(v as number) : '—' },
   { key: 'snatch_pass',  label: 'Snatch',     format: v => <PassBadge pass={v as number} /> },
   { key: 'overall_pass', label: 'Risultato',  format: v => <PassBadge pass={v as number} /> },
 ]
 
 const SFG2_COLS: Column<StrongfirstTestSfg2>[] = [
-  { key: 'kb_weight_kg',    label: 'KB (kg)', format: v => v ? `${v} kg` : '—' },
+  { key: 'kb_weight_kg',    label: 'KB (kg)', format: v => v ? `${plain(v)} kg` : '—' },
   { key: 'snatch_pass',     label: 'Snatch',  format: v => <PassBadge pass={v as number} /> },
   { key: 'press_pass',      label: 'Press',   format: v => <PassBadge pass={v as number} /> },
   { key: 'double_cj_pass',  label: 'C&J 2x',  format: v => <PassBadge pass={v as number} /> },
@@ -166,21 +152,21 @@ const SFG2_COLS: Column<StrongfirstTestSfg2>[] = [
 ]
 
 const SS_COLS: Column<StrongfirstSs>[] = [
-  { key: 'kb_weight_kg',      label: 'KB (kg)',    format: v => v ? `${v} kg` : '—' },
+  { key: 'kb_weight_kg',      label: 'KB (kg)',    format: v => v ? `${plain(v)} kg` : '—' },
   { key: 'swings_sets',       label: 'Swing sets', format: v => v != null ? String(v) : '—' },
   { key: 'tgu_reps_per_side', label: 'TGU/lato',   format: v => v != null ? String(v) : '—' },
-  { key: 'time_total_s',      label: 'Tempo tot.',  format: v => v ? formatHMS(v as number) : '—' },
+  { key: 'time_total_s',      label: 'Tempo tot.',  format: v => v ? formatTime(v as number) : '—' },
 ]
 
 const ETK_COLS: Column<StrongfirstEtk>[] = [
-  { key: 'kb_weight_kg',     label: 'KB (kg)',     format: v => v ? `${v} kg` : '—' },
+  { key: 'kb_weight_kg',     label: 'KB (kg)',     format: v => v ? `${plain(v)} kg` : '—' },
   { key: 'ladder_rungs',     label: 'Rungs',       format: v => v != null ? String(v) : '—' },
   { key: 'ladder_sets',      label: 'Sets',        format: v => v != null ? String(v) : '—' },
   { key: 'pullup_reps',      label: 'Pullup reps', format: v => v != null ? String(v) : '—' },
 ]
 
 const PM_COLS: Column<StrongfirstPm>[] = [
-  { key: 'kb_weight_kg',      label: 'KB (kg)',    format: v => v ? `${v} kg` : '—' },
+  { key: 'kb_weight_kg',      label: 'KB (kg)',    format: v => v ? `${plain(v)} kg` : '—' },
   { key: 'swing_sets',        label: 'Swing sets', format: v => v != null ? String(v) : '—' },
   { key: 'swing_reps_per_set',label: 'Reps/set',   format: v => v != null ? String(v) : '—' },
   { key: 'tgu_reps_per_side', label: 'TGU/lato',   format: v => v != null ? String(v) : '—' },
@@ -196,17 +182,17 @@ export default function StrongFirstPage() {
   const [view, setView] = useState<View>('insert')
   const [athlete, setAthlete] = useState<Athlete | null>(null)
 
-  const [sfg1List, setSfg1List] = useState<StrongfirstTestSfg1[]>([])
-  const [sfg2List, setSfg2List] = useState<StrongfirstTestSfg2[]>([])
-  const [ssList,   setSsList]   = useState<StrongfirstSs[]>([])
-  const [etkList,  setEtkList]  = useState<StrongfirstEtk[]>([])
-  const [pmList,   setPmList]   = useState<StrongfirstPm[]>([])
+  const sfg1 = useMeasurements(api.strongfirstTestSfg1, athleteId)
+  const sfg2 = useMeasurements(api.strongfirstTestSfg2, athleteId)
+  const ss = useMeasurements(api.strongfirstSs, athleteId)
+  const etk = useMeasurements(api.strongfirstEtk, athleteId)
+  const pm = useMeasurements(api.strongfirstPm, athleteId)
 
-  const [sfg1Form, setSfg1Form] = useState({ ...EMPTY_SFG1 })
-  const [sfg2Form, setSfg2Form] = useState({ ...EMPTY_SFG2 })
-  const [ssForm,   setSsForm]   = useState({ ...EMPTY_SS })
-  const [etkForm,  setEtkForm]  = useState({ ...EMPTY_ETK })
-  const [pmForm,   setPmForm]   = useState({ ...EMPTY_PM })
+  const [sfg1Form, setSfg1Form] = useState(emptySfg1)
+  const [sfg2Form, setSfg2Form] = useState(emptySfg2)
+  const [ssForm,   setSsForm]   = useState(emptySs)
+  const [etkForm,  setEtkForm]  = useState(emptyEtk)
+  const [pmForm,   setPmForm]   = useState(emptyPm)
 
   const [sfg1EditId, setSfg1EditId] = useState<number | null>(null)
   const [sfg2EditId, setSfg2EditId] = useState<number | null>(null)
@@ -214,15 +200,11 @@ export default function StrongFirstPage() {
   const [etkEditId,  setEtkEditId]  = useState<number | null>(null)
   const [pmEditId,   setPmEditId]   = useState<number | null>(null)
 
-  const [saving, setSaving] = useState(false)
+  const all = { sfg1, sfg2, ss, etk, pm }
+  const { error, saving } = all[section]
 
   useEffect(() => {
-    api.athletes.get(athleteId).then(setAthlete)
-    api.strongfirstTestSfg1.list(athleteId).then(setSfg1List)
-    api.strongfirstTestSfg2.list(athleteId).then(setSfg2List)
-    api.strongfirstSs.list(athleteId).then(setSsList)
-    api.strongfirstEtk.list(athleteId).then(setEtkList)
-    api.strongfirstPm.list(athleteId).then(setPmList)
+    api.athletes.get(athleteId).then(setAthlete, () => setAthlete(null)) // serve solo per gli standard di carico
   }, [athleteId])
 
   const setNum = <T extends object>(setter: React.Dispatch<React.SetStateAction<T>>, k: keyof T) =>
@@ -236,30 +218,20 @@ export default function StrongFirstPage() {
   // ── SFG1 ──
 
   async function saveSfg1() {
-    setSaving(true)
-    try {
-      const payload: NewStrongfirstTestSfg1 = {
-        date: sfg1Form.date,
-        kb_weight_kg:   sfg1Form.kb_weight_kg,
-        body_weight_kg: sfg1Form.body_weight_kg,
-        snatch_reps:    sfg1Form.snatch_reps,
-        snatch_time_s:  parseHMS(sfg1Form.snatch_time_str),
-        tgu_pass:       sfg1Form.tgu_pass,
-        press_pass:     sfg1Form.press_pass,
-        deadlift_pass:  sfg1Form.deadlift_pass,
-        notes: sfg1Form.notes || undefined,
-      }
-      if (sfg1EditId) {
-        const u = await api.strongfirstTestSfg1.update(athleteId, sfg1EditId, payload)
-        setSfg1List(ms => ms.map(m => m.id === sfg1EditId ? u : m))
-        setSfg1EditId(null)
-      } else {
-        const c = await api.strongfirstTestSfg1.create(athleteId, payload)
-        setSfg1List(ms => [c, ...ms])
-      }
-      setSfg1Form({ ...EMPTY_SFG1 })
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await sfg1.save(() => ({
+      date: sfg1Form.date,
+      kb_weight_kg:   sfg1Form.kb_weight_kg,
+      body_weight_kg: sfg1Form.body_weight_kg,
+      snatch_reps:    sfg1Form.snatch_reps,
+      snatch_time_s:  readTime('Tempo snatch', sfg1Form.snatch_time_str),
+      tgu_pass:       sfg1Form.tgu_pass,
+      press_pass:     sfg1Form.press_pass,
+      deadlift_pass:  sfg1Form.deadlift_pass,
+      notes: sfg1Form.notes || undefined,
+    }), sfg1EditId)) return
+    setSfg1EditId(null)
+    setSfg1Form(emptySfg1())
+    setView('history')
   }
 
   function startEditSfg1(m: StrongfirstTestSfg1) {
@@ -268,7 +240,7 @@ export default function StrongFirstPage() {
       kb_weight_kg:   m.kb_weight_kg   ?? undefined,
       body_weight_kg: m.body_weight_kg ?? undefined,
       snatch_reps:    m.snatch_reps    ?? undefined,
-      snatch_time_str: formatHMS(m.snatch_time_s),
+      snatch_time_str: formatTime(m.snatch_time_s),
       tgu_pass:       m.tgu_pass       ?? undefined,
       press_pass:     m.press_pass     ?? undefined,
       deadlift_pass:  m.deadlift_pass  ?? undefined,
@@ -278,41 +250,26 @@ export default function StrongFirstPage() {
     setView('insert')
   }
 
-  async function deleteSfg1(mid: number) {
-    await api.strongfirstTestSfg1.delete(athleteId, mid)
-    setSfg1List(ms => ms.filter(m => m.id !== mid))
-  }
-
   // ── SFG2 ──
 
   async function saveSfg2() {
-    setSaving(true)
-    try {
-      const payload: NewStrongfirstTestSfg2 = {
-        date: sfg2Form.date,
-        kb_weight_kg:            sfg2Form.kb_weight_kg,
-        double_kb_weight_kg:     sfg2Form.double_kb_weight_kg,
-        body_weight_kg:          sfg2Form.body_weight_kg,
-        snatch_pass:             sfg2Form.snatch_pass,
-        tgu_pass:                sfg2Form.tgu_pass,
-        press_pass:              sfg2Form.press_pass,
-        double_press_pass:       sfg2Form.double_press_pass,
-        double_front_squat_pass: sfg2Form.double_front_squat_pass,
-        pistol_squat_pass:       sfg2Form.pistol_squat_pass,
-        double_cj_pass:          sfg2Form.double_cj_pass,
-        notes: sfg2Form.notes || undefined,
-      }
-      if (sfg2EditId) {
-        const u = await api.strongfirstTestSfg2.update(athleteId, sfg2EditId, payload)
-        setSfg2List(ms => ms.map(m => m.id === sfg2EditId ? u : m))
-        setSfg2EditId(null)
-      } else {
-        const c = await api.strongfirstTestSfg2.create(athleteId, payload)
-        setSfg2List(ms => [c, ...ms])
-      }
-      setSfg2Form({ ...EMPTY_SFG2 })
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await sfg2.save(() => ({
+      date: sfg2Form.date,
+      kb_weight_kg:            sfg2Form.kb_weight_kg,
+      double_kb_weight_kg:     sfg2Form.double_kb_weight_kg,
+      body_weight_kg:          sfg2Form.body_weight_kg,
+      snatch_pass:             sfg2Form.snatch_pass,
+      tgu_pass:                sfg2Form.tgu_pass,
+      press_pass:              sfg2Form.press_pass,
+      double_press_pass:       sfg2Form.double_press_pass,
+      double_front_squat_pass: sfg2Form.double_front_squat_pass,
+      pistol_squat_pass:       sfg2Form.pistol_squat_pass,
+      double_cj_pass:          sfg2Form.double_cj_pass,
+      notes: sfg2Form.notes || undefined,
+    }), sfg2EditId)) return
+    setSfg2EditId(null)
+    setSfg2Form(emptySfg2())
+    setView('history')
   }
 
   function startEditSfg2(m: StrongfirstTestSfg2) {
@@ -334,36 +291,21 @@ export default function StrongFirstPage() {
     setView('insert')
   }
 
-  async function deleteSfg2(mid: number) {
-    await api.strongfirstTestSfg2.delete(athleteId, mid)
-    setSfg2List(ms => ms.filter(m => m.id !== mid))
-  }
-
   // ── S&S ──
 
   async function saveSs() {
-    setSaving(true)
-    try {
-      const payload: NewStrongfirstSs = {
-        date: ssForm.date,
-        kb_weight_kg:      ssForm.kb_weight_kg,
-        swings_sets:       ssForm.swings_sets,
-        swings_reps_per_set: ssForm.swings_reps_per_set,
-        tgu_reps_per_side: ssForm.tgu_reps_per_side,
-        time_total_s:      parseHMS(ssForm.time_total_str),
-        notes: ssForm.notes || undefined,
-      }
-      if (ssEditId) {
-        const u = await api.strongfirstSs.update(athleteId, ssEditId, payload)
-        setSsList(ms => ms.map(m => m.id === ssEditId ? u : m))
-        setSsEditId(null)
-      } else {
-        const c = await api.strongfirstSs.create(athleteId, payload)
-        setSsList(ms => [c, ...ms])
-      }
-      setSsForm({ ...EMPTY_SS })
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await ss.save(() => ({
+      date: ssForm.date,
+      kb_weight_kg:      ssForm.kb_weight_kg,
+      swings_sets:       ssForm.swings_sets,
+      swings_reps_per_set: ssForm.swings_reps_per_set,
+      tgu_reps_per_side: ssForm.tgu_reps_per_side,
+      time_total_s:      readTime('Tempo totale', ssForm.time_total_str),
+      notes: ssForm.notes || undefined,
+    }), ssEditId)) return
+    setSsEditId(null)
+    setSsForm(emptySs())
+    setView('history')
   }
 
   function startEditSs(m: StrongfirstSs) {
@@ -373,45 +315,30 @@ export default function StrongFirstPage() {
       swings_sets:         m.swings_sets         ?? undefined,
       swings_reps_per_set: m.swings_reps_per_set ?? undefined,
       tgu_reps_per_side:   m.tgu_reps_per_side   ?? undefined,
-      time_total_str: formatHMS(m.time_total_s),
+      time_total_str: formatTime(m.time_total_s),
       notes: m.notes ?? '',
     })
     setSsEditId(m.id)
     setView('insert')
   }
 
-  async function deleteSs(mid: number) {
-    await api.strongfirstSs.delete(athleteId, mid)
-    setSsList(ms => ms.filter(m => m.id !== mid))
-  }
-
   // ── ETK ──
 
   async function saveEtk() {
-    setSaving(true)
-    try {
-      const payload: NewStrongfirstEtk = {
-        date: etkForm.date,
-        kb_weight_kg:    etkForm.kb_weight_kg,
-        ladder_rungs:    etkForm.ladder_rungs,
-        ladder_sets:     etkForm.ladder_sets,
-        pullup_sets:     etkForm.pullup_sets,
-        pullup_reps:     etkForm.pullup_reps,
-        swing_sets:      etkForm.swing_sets,
-        swing_reps_per_set: etkForm.swing_reps_per_set,
-        notes: etkForm.notes || undefined,
-      }
-      if (etkEditId) {
-        const u = await api.strongfirstEtk.update(athleteId, etkEditId, payload)
-        setEtkList(ms => ms.map(m => m.id === etkEditId ? u : m))
-        setEtkEditId(null)
-      } else {
-        const c = await api.strongfirstEtk.create(athleteId, payload)
-        setEtkList(ms => [c, ...ms])
-      }
-      setEtkForm({ ...EMPTY_ETK })
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await etk.save(() => ({
+      date: etkForm.date,
+      kb_weight_kg:    etkForm.kb_weight_kg,
+      ladder_rungs:    etkForm.ladder_rungs,
+      ladder_sets:     etkForm.ladder_sets,
+      pullup_sets:     etkForm.pullup_sets,
+      pullup_reps:     etkForm.pullup_reps,
+      swing_sets:      etkForm.swing_sets,
+      swing_reps_per_set: etkForm.swing_reps_per_set,
+      notes: etkForm.notes || undefined,
+    }), etkEditId)) return
+    setEtkEditId(null)
+    setEtkForm(emptyEtk())
+    setView('history')
   }
 
   function startEditEtk(m: StrongfirstEtk) {
@@ -430,35 +357,20 @@ export default function StrongFirstPage() {
     setView('insert')
   }
 
-  async function deleteEtk(mid: number) {
-    await api.strongfirstEtk.delete(athleteId, mid)
-    setEtkList(ms => ms.filter(m => m.id !== mid))
-  }
-
   // ── PM ──
 
   async function savePm() {
-    setSaving(true)
-    try {
-      const payload: NewStrongfirstPm = {
-        date: pmForm.date,
-        kb_weight_kg:      pmForm.kb_weight_kg,
-        swing_sets:        pmForm.swing_sets,
-        swing_reps_per_set: pmForm.swing_reps_per_set,
-        tgu_reps_per_side: pmForm.tgu_reps_per_side,
-        notes: pmForm.notes || undefined,
-      }
-      if (pmEditId) {
-        const u = await api.strongfirstPm.update(athleteId, pmEditId, payload)
-        setPmList(ms => ms.map(m => m.id === pmEditId ? u : m))
-        setPmEditId(null)
-      } else {
-        const c = await api.strongfirstPm.create(athleteId, payload)
-        setPmList(ms => [c, ...ms])
-      }
-      setPmForm({ ...EMPTY_PM })
-      setView('history')
-    } finally { setSaving(false) }
+    if (!await pm.save(() => ({
+      date: pmForm.date,
+      kb_weight_kg:      pmForm.kb_weight_kg,
+      swing_sets:        pmForm.swing_sets,
+      swing_reps_per_set: pmForm.swing_reps_per_set,
+      tgu_reps_per_side: pmForm.tgu_reps_per_side,
+      notes: pmForm.notes || undefined,
+    }), pmEditId)) return
+    setPmEditId(null)
+    setPmForm(emptyPm())
+    setView('history')
   }
 
   function startEditPm(m: StrongfirstPm) {
@@ -474,17 +386,12 @@ export default function StrongFirstPage() {
     setView('insert')
   }
 
-  async function deletePm(mid: number) {
-    await api.strongfirstPm.delete(athleteId, mid)
-    setPmList(ms => ms.filter(m => m.id !== mid))
-  }
-
   // ── render ──
 
   const ssStandard = getSsStandard(
     athlete?.sex,
     ssForm.kb_weight_kg,
-    parseHMS(ssForm.time_total_str),
+    parseTime(ssForm.time_total_str) ?? undefined,
     ssForm.swings_sets,
     ssForm.swings_reps_per_set,
     ssForm.tgu_reps_per_side,
@@ -512,22 +419,22 @@ export default function StrongFirstPage() {
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={sfg1Form.date} onChange={setStr(setSfg1Form, 'date')} /></div>
-              <div className="field-group"><label>Peso KB (kg)</label><input type="number" step="0.5" value={sfg1Form.kb_weight_kg ?? ''} onChange={setNum(setSfg1Form, 'kb_weight_kg')} /></div>
-              <div className="field-group"><label>Peso atleta (kg)</label><input type="number" step="0.1" value={sfg1Form.body_weight_kg ?? ''} onChange={setNum(setSfg1Form, 'body_weight_kg')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={sfg1Form.date} onChange={setStr(setSfg1Form, 'date')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB (kg)</span><input type="number" step="0.5" value={sfg1Form.kb_weight_kg ?? ''} onChange={setNum(setSfg1Form, 'kb_weight_kg')} /></label>
+              <label className="field-group"><span className="field-label">Peso atleta (kg)</span><input type="number" step="0.1" value={sfg1Form.body_weight_kg ?? ''} onChange={setNum(setSfg1Form, 'body_weight_kg')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Snatch test (100 reps / 5 min)</div>
             <div className="form-grid">
-              <div className="field-group"><label>Ripetizioni snatch</label><input type="number" value={sfg1Form.snatch_reps ?? ''} onChange={setNum(setSfg1Form, 'snatch_reps')} /></div>
-              <div className="field-group">
-                <label>Tempo (mm:ss)</label>
+              <label className="field-group"><span className="field-label">Ripetizioni snatch</span><input type="number" value={sfg1Form.snatch_reps ?? ''} onChange={setNum(setSfg1Form, 'snatch_reps')} /></label>
+              <label className="field-group">
+                <span className="field-label">Tempo (mm:ss)</span>
                 <input type="text" placeholder="mm:ss" value={sfg1Form.snatch_time_str} onChange={setStr(setSfg1Form, 'snatch_time_str')} style={{ fontVariantNumeric: 'tabular-nums' }} />
-              </div>
+              </label>
             </div>
             {sfg1Form.snatch_reps != null && sfg1Form.snatch_time_str && (() => {
-              const t = parseHMS(sfg1Form.snatch_time_str)
+              const t = parseTime(sfg1Form.snatch_time_str)
               const pass = sfg1Form.snatch_reps >= 100 && t != null && t <= 300
               return (
                 <div style={{ marginTop: 8, fontSize: '0.82rem' }}>
@@ -556,18 +463,18 @@ export default function StrongFirstPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : sfg1EditId ? 'Aggiorna' : 'Salva'}
             </button>
             {sfg1EditId && (
-              <button className="btn btn-ghost" onClick={() => { setSfg1EditId(null); setSfg1Form({ ...EMPTY_SFG1 }) }}>Annulla</button>
+              <button className="btn btn-ghost" onClick={() => { setSfg1EditId(null); setSfg1Form(emptySfg1()); all[section].clearError() }}>Annulla</button>
             )}
           </div>
         </div>
       )}
 
       {section === 'sfg1' && view === 'history' && (
-        <MeasurementHistory measurements={sfg1List} columns={SFG1_COLS} onEdit={startEditSfg1} onDelete={deleteSfg1} />
+        <MeasurementHistory measurements={sfg1.measurements} columns={SFG1_COLS} onEdit={startEditSfg1} onDelete={sfg1.remove} />
       )}
 
       {section === 'sfg1' && view === 'charts' && (
-        <TrendGrid measurements={sfg1List} metrics={[
+        <TrendGrid measurements={sfg1.measurements} metrics={[
           { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
           { label: 'Ripetizioni di snatch', value: m => m.snatch_reps },
         ]} />
@@ -584,10 +491,10 @@ export default function StrongFirstPage() {
           <div className="form-section">
             <div className="form-section-title">Dati base</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={sfg2Form.date} onChange={setStr(setSfg2Form, 'date')} /></div>
-              <div className="field-group"><label>Peso KB (kg)</label><input type="number" step="0.5" value={sfg2Form.kb_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'kb_weight_kg')} /></div>
-              <div className="field-group"><label>Peso KB doppio (kg)</label><input type="number" step="0.5" value={sfg2Form.double_kb_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'double_kb_weight_kg')} /></div>
-              <div className="field-group"><label>Peso atleta (kg)</label><input type="number" step="0.1" value={sfg2Form.body_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'body_weight_kg')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={sfg2Form.date} onChange={setStr(setSfg2Form, 'date')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB (kg)</span><input type="number" step="0.5" value={sfg2Form.kb_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'kb_weight_kg')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB doppio (kg)</span><input type="number" step="0.5" value={sfg2Form.double_kb_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'double_kb_weight_kg')} /></label>
+              <label className="field-group"><span className="field-label">Peso atleta (kg)</span><input type="number" step="0.1" value={sfg2Form.body_weight_kg ?? ''} onChange={setNum(setSfg2Form, 'body_weight_kg')} /></label>
             </div>
           </div>
           <div className="form-section">
@@ -611,18 +518,18 @@ export default function StrongFirstPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : sfg2EditId ? 'Aggiorna' : 'Salva'}
             </button>
             {sfg2EditId && (
-              <button className="btn btn-ghost" onClick={() => { setSfg2EditId(null); setSfg2Form({ ...EMPTY_SFG2 }) }}>Annulla</button>
+              <button className="btn btn-ghost" onClick={() => { setSfg2EditId(null); setSfg2Form(emptySfg2()); all[section].clearError() }}>Annulla</button>
             )}
           </div>
         </div>
       )}
 
       {section === 'sfg2' && view === 'history' && (
-        <MeasurementHistory measurements={sfg2List} columns={SFG2_COLS} onEdit={startEditSfg2} onDelete={deleteSfg2} />
+        <MeasurementHistory measurements={sfg2.measurements} columns={SFG2_COLS} onEdit={startEditSfg2} onDelete={sfg2.remove} />
       )}
 
       {section === 'sfg2' && view === 'charts' && (
-        <TrendGrid measurements={sfg2List} metrics={[
+        <TrendGrid measurements={sfg2.measurements} metrics={[
           { label: 'Prove superate su 7', value: m =>
             [m.snatch_pass, m.tgu_pass, m.press_pass, m.double_press_pass, m.double_front_squat_pass, m.pistol_squat_pass, m.double_cj_pass]
               .filter(v => v === 1).length },
@@ -640,15 +547,15 @@ export default function StrongFirstPage() {
           <div className="form-section">
             <div className="form-section-title">Dati sessione</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={ssForm.date} onChange={setStr(setSsForm, 'date')} /></div>
-              <div className="field-group"><label>Peso KB (kg)</label><input type="number" step="0.5" value={ssForm.kb_weight_kg ?? ''} onChange={setNum(setSsForm, 'kb_weight_kg')} /></div>
-              <div className="field-group"><label>Swing sets</label><input type="number" value={ssForm.swings_sets ?? ''} onChange={setNum(setSsForm, 'swings_sets')} /></div>
-              <div className="field-group"><label>Reps per set</label><input type="number" value={ssForm.swings_reps_per_set ?? ''} onChange={setNum(setSsForm, 'swings_reps_per_set')} /></div>
-              <div className="field-group"><label>TGU per lato</label><input type="number" value={ssForm.tgu_reps_per_side ?? ''} onChange={setNum(setSsForm, 'tgu_reps_per_side')} /></div>
-              <div className="field-group">
-                <label>Tempo totale (mm:ss)</label>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={ssForm.date} onChange={setStr(setSsForm, 'date')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB (kg)</span><input type="number" step="0.5" value={ssForm.kb_weight_kg ?? ''} onChange={setNum(setSsForm, 'kb_weight_kg')} /></label>
+              <label className="field-group"><span className="field-label">Swing sets</span><input type="number" value={ssForm.swings_sets ?? ''} onChange={setNum(setSsForm, 'swings_sets')} /></label>
+              <label className="field-group"><span className="field-label">Reps per set</span><input type="number" value={ssForm.swings_reps_per_set ?? ''} onChange={setNum(setSsForm, 'swings_reps_per_set')} /></label>
+              <label className="field-group"><span className="field-label">TGU per lato</span><input type="number" value={ssForm.tgu_reps_per_side ?? ''} onChange={setNum(setSsForm, 'tgu_reps_per_side')} /></label>
+              <label className="field-group">
+                <span className="field-label">Tempo totale (mm:ss)</span>
                 <input type="text" placeholder="mm:ss" value={ssForm.time_total_str} onChange={setStr(setSsForm, 'time_total_str')} style={{ fontVariantNumeric: 'tabular-nums' }} />
-              </div>
+              </label>
             </div>
           </div>
           {ssStandard && (
@@ -672,20 +579,20 @@ export default function StrongFirstPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : ssEditId ? 'Aggiorna' : 'Salva'}
             </button>
             {ssEditId && (
-              <button className="btn btn-ghost" onClick={() => { setSsEditId(null); setSsForm({ ...EMPTY_SS }) }}>Annulla</button>
+              <button className="btn btn-ghost" onClick={() => { setSsEditId(null); setSsForm(emptySs()); all[section].clearError() }}>Annulla</button>
             )}
           </div>
         </div>
       )}
 
       {section === 'ss' && view === 'history' && (
-        <MeasurementHistory measurements={ssList} columns={SS_COLS} onEdit={startEditSs} onDelete={deleteSs} />
+        <MeasurementHistory measurements={ss.measurements} columns={SS_COLS} onEdit={startEditSs} onDelete={ss.remove} />
       )}
 
       {section === 'ss' && view === 'charts' && (
-        <TrendGrid measurements={ssList} metrics={[
+        <TrendGrid measurements={ss.measurements} metrics={[
           { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
-          { label: 'Tempo totale', value: m => m.time_total_s, format: formatHMS },
+          { label: 'Tempo totale', value: m => m.time_total_s, format: formatTime },
         ]} />
       )}
 
@@ -700,29 +607,29 @@ export default function StrongFirstPage() {
           <div className="form-section">
             <div className="form-section-title">Dati sessione</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={etkForm.date} onChange={setStr(setEtkForm, 'date')} /></div>
-              <div className="field-group"><label>Peso KB (kg)</label><input type="number" step="0.5" value={etkForm.kb_weight_kg ?? ''} onChange={setNum(setEtkForm, 'kb_weight_kg')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={etkForm.date} onChange={setStr(setEtkForm, 'date')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB (kg)</span><input type="number" step="0.5" value={etkForm.kb_weight_kg ?? ''} onChange={setNum(setEtkForm, 'kb_weight_kg')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Press ladder</div>
             <div className="form-grid">
-              <div className="field-group"><label>Rungs (scalini)</label><input type="number" value={etkForm.ladder_rungs ?? ''} onChange={setNum(setEtkForm, 'ladder_rungs')} /></div>
-              <div className="field-group"><label>Sets (scale)</label><input type="number" value={etkForm.ladder_sets ?? ''} onChange={setNum(setEtkForm, 'ladder_sets')} /></div>
+              <label className="field-group"><span className="field-label">Rungs (scalini)</span><input type="number" value={etkForm.ladder_rungs ?? ''} onChange={setNum(setEtkForm, 'ladder_rungs')} /></label>
+              <label className="field-group"><span className="field-label">Sets (scale)</span><input type="number" value={etkForm.ladder_sets ?? ''} onChange={setNum(setEtkForm, 'ladder_sets')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Pull-up</div>
             <div className="form-grid">
-              <div className="field-group"><label>Sets</label><input type="number" value={etkForm.pullup_sets ?? ''} onChange={setNum(setEtkForm, 'pullup_sets')} /></div>
-              <div className="field-group"><label>Reps</label><input type="number" value={etkForm.pullup_reps ?? ''} onChange={setNum(setEtkForm, 'pullup_reps')} /></div>
+              <label className="field-group"><span className="field-label">Sets</span><input type="number" value={etkForm.pullup_sets ?? ''} onChange={setNum(setEtkForm, 'pullup_sets')} /></label>
+              <label className="field-group"><span className="field-label">Reps</span><input type="number" value={etkForm.pullup_reps ?? ''} onChange={setNum(setEtkForm, 'pullup_reps')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Swing</div>
             <div className="form-grid">
-              <div className="field-group"><label>Sets</label><input type="number" value={etkForm.swing_sets ?? ''} onChange={setNum(setEtkForm, 'swing_sets')} /></div>
-              <div className="field-group"><label>Reps per set</label><input type="number" value={etkForm.swing_reps_per_set ?? ''} onChange={setNum(setEtkForm, 'swing_reps_per_set')} /></div>
+              <label className="field-group"><span className="field-label">Sets</span><input type="number" value={etkForm.swing_sets ?? ''} onChange={setNum(setEtkForm, 'swing_sets')} /></label>
+              <label className="field-group"><span className="field-label">Reps per set</span><input type="number" value={etkForm.swing_reps_per_set ?? ''} onChange={setNum(setEtkForm, 'swing_reps_per_set')} /></label>
             </div>
           </div>
           <div className="form-section">
@@ -734,18 +641,18 @@ export default function StrongFirstPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : etkEditId ? 'Aggiorna' : 'Salva'}
             </button>
             {etkEditId && (
-              <button className="btn btn-ghost" onClick={() => { setEtkEditId(null); setEtkForm({ ...EMPTY_ETK }) }}>Annulla</button>
+              <button className="btn btn-ghost" onClick={() => { setEtkEditId(null); setEtkForm(emptyEtk()); all[section].clearError() }}>Annulla</button>
             )}
           </div>
         </div>
       )}
 
       {section === 'etk' && view === 'history' && (
-        <MeasurementHistory measurements={etkList} columns={ETK_COLS} onEdit={startEditEtk} onDelete={deleteEtk} />
+        <MeasurementHistory measurements={etk.measurements} columns={ETK_COLS} onEdit={startEditEtk} onDelete={etk.remove} />
       )}
 
       {section === 'etk' && view === 'charts' && (
-        <TrendGrid measurements={etkList} metrics={[
+        <TrendGrid measurements={etk.measurements} metrics={[
           { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
           { label: 'Gradini della scala', value: m => m.ladder_rungs },
         ]} />
@@ -762,21 +669,21 @@ export default function StrongFirstPage() {
           <div className="form-section">
             <div className="form-section-title">Dati sessione</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={pmForm.date} onChange={setStr(setPmForm, 'date')} /></div>
-              <div className="field-group"><label>Peso KB (kg)</label><input type="number" step="0.5" value={pmForm.kb_weight_kg ?? ''} onChange={setNum(setPmForm, 'kb_weight_kg')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={pmForm.date} onChange={setStr(setPmForm, 'date')} /></label>
+              <label className="field-group"><span className="field-label">Peso KB (kg)</span><input type="number" step="0.5" value={pmForm.kb_weight_kg ?? ''} onChange={setNum(setPmForm, 'kb_weight_kg')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Swing</div>
             <div className="form-grid">
-              <div className="field-group"><label>Sets</label><input type="number" value={pmForm.swing_sets ?? ''} onChange={setNum(setPmForm, 'swing_sets')} /></div>
-              <div className="field-group"><label>Reps per set</label><input type="number" value={pmForm.swing_reps_per_set ?? ''} onChange={setNum(setPmForm, 'swing_reps_per_set')} /></div>
+              <label className="field-group"><span className="field-label">Sets</span><input type="number" value={pmForm.swing_sets ?? ''} onChange={setNum(setPmForm, 'swing_sets')} /></label>
+              <label className="field-group"><span className="field-label">Reps per set</span><input type="number" value={pmForm.swing_reps_per_set ?? ''} onChange={setNum(setPmForm, 'swing_reps_per_set')} /></label>
             </div>
           </div>
           <div className="form-section">
             <div className="form-section-title">Turkish Get-Up</div>
             <div className="form-grid">
-              <div className="field-group"><label>Reps per lato</label><input type="number" value={pmForm.tgu_reps_per_side ?? ''} onChange={setNum(setPmForm, 'tgu_reps_per_side')} /></div>
+              <label className="field-group"><span className="field-label">Reps per lato</span><input type="number" value={pmForm.tgu_reps_per_side ?? ''} onChange={setNum(setPmForm, 'tgu_reps_per_side')} /></label>
             </div>
           </div>
           <div className="form-section">
@@ -788,22 +695,23 @@ export default function StrongFirstPage() {
               <Save size={14} /> {saving ? 'Salvataggio...' : pmEditId ? 'Aggiorna' : 'Salva'}
             </button>
             {pmEditId && (
-              <button className="btn btn-ghost" onClick={() => { setPmEditId(null); setPmForm({ ...EMPTY_PM }) }}>Annulla</button>
+              <button className="btn btn-ghost" onClick={() => { setPmEditId(null); setPmForm(emptyPm()); all[section].clearError() }}>Annulla</button>
             )}
           </div>
         </div>
       )}
 
       {section === 'pm' && view === 'history' && (
-        <MeasurementHistory measurements={pmList} columns={PM_COLS} onEdit={startEditPm} onDelete={deletePm} />
+        <MeasurementHistory measurements={pm.measurements} columns={PM_COLS} onEdit={startEditPm} onDelete={pm.remove} />
       )}
 
       {section === 'pm' && view === 'charts' && (
-        <TrendGrid measurements={pmList} metrics={[
+        <TrendGrid measurements={pm.measurements} metrics={[
           { label: 'Kettlebell', unit: 'kg', value: m => m.kb_weight_kg },
           { label: 'Serie di swing', value: m => m.swing_sets },
         ]} />
       )}
+      <ErrorNote error={error} />
     </div>
   )
 }

@@ -1,12 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 import { calcSomatotype } from '../calculations/somatotype'
 import { calcComposition } from '../calculations/composition'
 import type { SomatotypeMeasurement } from '../../../shared/types'
 
 export const somatotypeSchema = z.object({
-  date: z.string(),
+  date: dateField,
   height_cm: z.number().positive(),
   weight_kg: z.number().positive(),
   triceps_mm: z.number().positive(),
@@ -66,7 +67,7 @@ export default function somatotypeRouter(db: Database.Database): Router {
 
   router.get('/:athleteId/somatotype', (req, res) => {
     const rows = db.prepare(
-      'SELECT * FROM somatotype_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM somatotype_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId) as Row[]
     const sex = sexOf(db, req.params.athleteId)
     res.json(rows.map(r => withComposition(r, sex)))

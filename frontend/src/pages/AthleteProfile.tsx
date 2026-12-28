@@ -6,13 +6,10 @@ import TopBar from '../components/TopBar'
 import { useSession } from '../session/SessionContext'
 import AthleteNav from '../components/AthleteNav'
 import NewSessionDialog from '../components/NewSessionDialog'
+import ErrorNote from '../components/ErrorNote'
+import { ageOn, today } from '../lib/dateTime'
+import { errorText } from '../lib/password'
 import type { Athlete } from '@shared/types'
-
-function ageFromBirth(birth_date?: string) {
-  if (!birth_date) return null
-  const diff = Date.now() - new Date(birth_date).getTime()
-  return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25))
-}
 
 export default function AthleteProfile() {
   const { id } = useParams<{ id: string }>()
@@ -23,36 +20,39 @@ export default function AthleteProfile() {
   const [confirming, setConfirming] = useState(false)
   const [measuring, setMeasuring] = useState(false)
   const [saved, setSaved] = useState(0) // sessioni salvate: al cambio la pagina si rilegge
+  const [error, setError] = useState('')
   const [form, setForm] = useState({ name: '', birth_date: '', sex: '' as 'M' | 'F' | '', sport: '', notes: '' })
 
   useEffect(() => {
-    api.athletes.get(Number(id)).then(a => {
-      setAthlete(a)
-      setForm({ name: a.name, birth_date: a.birth_date ?? '', sex: a.sex ?? '', sport: a.sport ?? '', notes: a.notes ?? '' })
-    })
+    api.athletes.get(Number(id)).then(setAthlete, e => setError(errorText(e)))
   }, [id])
 
   async function saveEdit() {
     if (!athlete) return
-    const updated = await api.athletes.update(athlete.id, {
-      name: form.name, birth_date: form.birth_date || undefined,
-      sex: (form.sex as 'M' | 'F') || undefined,
-      sport: form.sport || undefined, notes: form.notes || undefined,
-    })
-    setAthlete(updated)
-    setEditing(false)
+    setError('')
+    try {
+      setAthlete(await api.athletes.update(athlete.id, form)) // un campo vuoto cancella il valore
+      setEditing(false)
+    } catch (e) { setError(errorText(e)) }
   }
 
   async function remove() {
     if (!athlete) return
-    await api.athletes.delete(athlete.id)
+    setError('')
+    try { await api.athletes.delete(athlete.id) } catch (e) { return setError(errorText(e)) }
     navigate('/', { replace: true })
   }
 
+  function startEditing(a: Athlete) {
+    setForm({ name: a.name, birth_date: a.birth_date ?? '', sex: a.sex ?? '', sport: a.sport ?? '', notes: a.notes ?? '' })
+    setEditing(true)
+  }
+
+  if (!athlete && error) return <div><TopBar back="/" /><div className="container"><ErrorNote error={error} /></div></div>
   if (!athlete) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Caricamento...</div>
 
-  const ageVal = ageFromBirth(athlete.birth_date)
-  const meta = [athlete.sport, ageVal && `${ageVal} anni`, athlete.sex].filter(Boolean).join(' · ')
+  const ageVal = ageOn(athlete.birth_date, today())
+  const meta = [athlete.sport, ageVal !== null && `${ageVal} anni`, athlete.sex].filter(Boolean).join(' · ')
 
   return (
     <div>
@@ -61,14 +61,14 @@ export default function AthleteProfile() {
       <header className="athlete-head"><div className="container">
         {editing ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
-            <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={{ width: 200 }} placeholder="Nome" />
-            <input type="date" value={form.birth_date} onChange={e => setForm(f => ({ ...f, birth_date: e.target.value }))} style={{ width: 150 }} />
-            <select value={form.sex} onChange={e => setForm(f => ({ ...f, sex: e.target.value as 'M' | 'F' | '' }))} style={{ width: 100 }}>
+            <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={{ width: 200 }} aria-label="Nome" placeholder="Nome" />
+            <input type="date" aria-label="Data di nascita" value={form.birth_date} onChange={e => setForm(f => ({ ...f, birth_date: e.target.value }))} style={{ width: 150 }} />
+            <select aria-label="Sesso" value={form.sex} onChange={e => setForm(f => ({ ...f, sex: e.target.value as 'M' | 'F' | '' }))} style={{ width: 100 }}>
               <option value="">Sesso</option><option value="M">M</option><option value="F">F</option>
             </select>
-            <input value={form.sport} onChange={e => setForm(f => ({ ...f, sport: e.target.value }))} style={{ width: 180 }} placeholder="Sport" />
+            <input value={form.sport} onChange={e => setForm(f => ({ ...f, sport: e.target.value }))} style={{ width: 180 }} aria-label="Sport" placeholder="Sport" />
             <button className="btn btn-primary" onClick={saveEdit}><Save size={13} /> Salva</button>
-            <button className="btn btn-ghost" aria-label="Annulla" onClick={() => { setEditing(false); setConfirming(false) }}><X size={13} /></button>
+            <button className="btn btn-ghost" aria-label="Annulla" onClick={() => { setEditing(false); setConfirming(false); setError('') }}><X size={13} /></button>
             {user.role === 'admin' && !confirming && (
               <button className="btn btn-danger" onClick={() => setConfirming(true)}><Trash2 size={13} /> Elimina atleta</button>
             )}
@@ -85,7 +85,7 @@ export default function AthleteProfile() {
             <div style={{ flex: '1 1 220px', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h1>{athlete.name}</h1>
-                <button className="icon-btn" aria-label="Modifica atleta" title="Modifica atleta" onClick={() => setEditing(true)}><Pencil size={15} /></button>
+                <button className="icon-btn" aria-label="Modifica atleta" title="Modifica atleta" onClick={() => startEditing(athlete)}><Pencil size={15} /></button>
               </div>
               {meta && <div className="hint">{meta}</div>}
             </div>
@@ -93,6 +93,7 @@ export default function AthleteProfile() {
             <button className="btn btn-primary" onClick={() => setMeasuring(true)}><Plus size={16} /> Nuova misurazione</button>
           </div>
         )}
+        <ErrorNote error={error} />
         <AthleteNav athleteId={athlete.id} />
       </div></header>
 

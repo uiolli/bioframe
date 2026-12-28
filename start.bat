@@ -8,6 +8,6 @@ start "BioFrame Frontend" cmd /k "cd /d "%ROOT%frontend" && npm run dev"
 timeout /t 3 /nobreak >nul
 echo.
 echo Backend:  http://localhost:3001
-echo Frontend: http://localhost:5173
+echo Frontend: http://localhost:5174
 echo.
-start "" "http://localhost:5173"
+start "" "http://localhost:5174"

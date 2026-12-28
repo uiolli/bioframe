@@ -1,12 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 import { calcSfg2Overall } from '../calculations/strongfirst'
 
 const passField = z.number().int().min(0).max(1).optional()
 
-const schema = z.object({
-  date: z.string(),
+const schema = withSomeValue(z.object({
+  date: dateField,
   kb_weight_kg: z.number().positive().optional(),
   double_kb_weight_kg: z.number().positive().optional(),
   body_weight_kg: z.number().positive().optional(),
@@ -14,14 +15,14 @@ const schema = z.object({
   double_press_pass: passField, double_front_squat_pass: passField,
   pistol_squat_pass: passField, double_cj_pass: passField,
   notes: z.string().optional(),
-})
+}))
 
 export default function strongfirstTestSfg2Router(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/strongfirst-test-sfg2', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM strongfirst_test_sfg2 WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM strongfirst_test_sfg2 WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

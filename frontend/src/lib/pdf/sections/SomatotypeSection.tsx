@@ -1,5 +1,6 @@
 import { View, Text, Svg, Polygon, Circle } from '@react-pdf/renderer'
 import { C, S } from '../pdfStyles'
+import { withUnit } from '../pdfFormat'
 import { REPORT_TEXTS } from '../reportTexts'
 import type { SomatotypeMeasurement } from '@shared/types'
 import SilhouettePdf from '../SilhouettePdf'
@@ -29,6 +30,11 @@ interface Props { measurement: SomatotypeMeasurement; figure: FigureMeasures }
 
 export default function SomatotypeSection({ measurement: m, figure: fig }: Props) {
   const { endo, meso, ecto, category } = m
+  const top = [
+    { name: 'la mesomorfia', value: meso, where: 'il vertice in alto' },
+    { name: "l'endomorfia", value: endo, where: 'il vertice in basso a sinistra' },
+    { name: "l'ectomorfia", value: ecto, where: 'il vertice in basso a destra' },
+  ].reduce((a, b) => b.value > a.value ? b : a)
   const pt = somatoPoint(endo, meso, ecto)
   const paths = figure(fig)
   const texts = REPORT_TEXTS.somatotype
@@ -61,7 +67,7 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
             Categoria: {category}
           </Text>
           <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted, marginTop: 2 }}>
-            Endo {endo}  ·  Meso {meso}  ·  Ecto {ecto}
+            Endo {withUnit(endo)}  ·  Meso {withUnit(meso)}  ·  Ecto {withUnit(ecto)}
           </Text>
         </View>
 
@@ -73,7 +79,7 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
             {category}
           </Text>
           <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: C.muted }}>
-            {m.height_cm} cm / {m.weight_kg} kg
+            {withUnit(m.height_cm, ' cm')} / {withUnit(m.weight_kg, ' kg')}
           </Text>
         </View>
       </View>
@@ -99,7 +105,7 @@ export default function SomatotypeSection({ measurement: m, figure: fig }: Props
         <View style={{ backgroundColor: '#f4f4f8', borderRadius: 5, padding: 8 }}>
           <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 7, color: C.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Il tuo posizionamento</Text>
           <Text style={{ fontFamily: 'Helvetica', fontSize: 8, color: '#333333', lineHeight: 1.6 }}>
-            {`La componente dominante e la ${meso >= endo && meso >= ecto ? 'Mesomorfia' : endo >= meso && endo >= ecto ? 'Endomorfia' : 'Ectomorfia'} (punteggio ${meso >= endo && meso >= ecto ? meso : endo >= meso && endo >= ecto ? endo : ecto}). Categoria: ${category}. Il pallino si trova nella zona ${meso >= endo && meso >= ecto ? 'superiore-centrale' : endo >= meso && endo >= ecto ? 'inferiore-sinistra' : 'inferiore-destra'} del triangolo.`}
+            {`La componente dominante è ${top.name} (punteggio ${withUnit(top.value)}). Categoria: ${category}. Il pallino si trova verso ${top.where} del triangolo.`}
           </Text>
         </View>
       </View>

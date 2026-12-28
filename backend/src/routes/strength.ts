@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 import { calcStrength } from '../calculations/strength'
 
 export const strengthSchema = z.object({
-  date: z.string(),
+  date: dateField,
   body_weight_kg: z.number().positive(),
   squat_1rm_kg: z.number().positive().optional(),
   bench_1rm_kg: z.number().positive().optional(),
@@ -31,7 +32,7 @@ export default function strengthRouter(db: Database.Database): Router {
 
   router.get('/:athleteId/strength', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM strength_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM strength_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

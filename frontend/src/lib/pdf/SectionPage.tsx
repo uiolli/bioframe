@@ -2,6 +2,7 @@ import { Page, View, Text } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import PdfFooter from './PdfFooter'
 import { S } from './pdfStyles'
+import { formatDay } from '../silhouette/measures'
 import type { Center } from '@shared/types'
 
 interface MetricDef {
@@ -24,25 +25,19 @@ interface Props {
   interpretationTitle?: string
   interpretationText: string
   visual?: ReactNode
-  trendChart?: ReactNode
-}
-
-function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
 }
 
 export default function SectionPage({
   title, athleteName, reportDate, center,
   introText, metrics, tableData, tableCols,
-  interpretationTitle = 'Interpretazione del profilo', interpretationText, visual, trendChart,
+  interpretationTitle = 'Interpretazione del profilo', interpretationText, visual,
 }: Props) {
   return (
     <Page size="A4" style={S.page}>
       {/* Header */}
       <View style={S.sectionHeader}>
         <Text style={S.sectionTitle}>{title}</Text>
-        <Text style={S.sectionAthleteLabel}>{athleteName} · {fmtDate(reportDate)}</Text>
+        <Text style={S.sectionAthleteLabel}>{athleteName} · {formatDay(reportDate)}</Text>
       </View>
 
       {/* Intro */}
@@ -68,19 +63,22 @@ export default function SectionPage({
       {/* Domain-specific visual */}
       {visual}
 
-      {/* Trend chart placeholder */}
-      {trendChart}
+      {/* Interpretazione prima della tabella: con molte misure la tabella continua a pagina nuova, il testo no */}
+      <View style={S.interpBox} wrap={false}>
+        <Text style={S.interpTitle}>{interpretationTitle}</Text>
+        <Text style={S.interpText}>{interpretationText}</Text>
+      </View>
 
       {/* History table */}
       {tableData.length > 0 && (
         <View style={S.table}>
-          <View style={S.tableHeader}>
+          <View style={S.tableHeader} fixed>
             {tableCols.map(col => (
               <Text key={col.key} style={S.tableHeaderCell}>{col.header}</Text>
             ))}
           </View>
           {tableData.map((row, i) => (
-            <View key={i} style={[S.tableRow, i % 2 === 1 ? { backgroundColor: '#fafafa' } : {}]}>
+            <View key={i} wrap={false} style={[S.tableRow, i % 2 === 1 ? { backgroundColor: '#fafafa' } : {}]}>
               {tableCols.map(col => (
                 <Text key={col.key} style={S.tableCell}>{row[col.key] ?? '-'}</Text>
               ))}
@@ -88,12 +86,6 @@ export default function SectionPage({
           ))}
         </View>
       )}
-
-      {/* Interpretation */}
-      <View style={S.interpBox} wrap={false}>
-        <Text style={S.interpTitle}>{interpretationTitle}</Text>
-        <Text style={S.interpText}>{interpretationText}</Text>
-      </View>
 
       {/* Footer */}
       <PdfFooter center={center} />

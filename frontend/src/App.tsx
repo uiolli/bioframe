@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
 import AthleteNew from './pages/AthleteNew'
@@ -17,7 +18,9 @@ import WellnessPage from './pages/sections/WellnessPage'
 import RunningPage from './pages/sections/RunningPage'
 import StrongFirstPage from './pages/sections/StrongFirstPage'
 import SettingsPage from './pages/SettingsPage'
-import ReportPage from './pages/ReportPage'
+
+// Il generatore di PDF è pesante: si carica solo quando serve
+const ReportPage = lazy(() => import('./pages/ReportPage'))
 
 function Moved({ to }: { to: string }) {
   const { id } = useParams()
@@ -52,7 +55,7 @@ export default function App() {
         </Route>
         <Route path="wellness" element={<WellnessPage />} />
         {Object.keys(OLD_PATHS).map(old => <Route key={old} path={old} element={<Moved to={OLD_PATHS[old]} />} />)}
-        <Route path="report" element={<ReportPage />} />
+        <Route path="report" element={<Suspense fallback={<div className="empty">Caricamento…</div>}><ReportPage /></Suspense>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

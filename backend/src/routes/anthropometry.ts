@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 
-export const anthropometrySchema = z.object({
-  date: z.string(),
+export const anthropometrySchema = withSomeValue(z.object({
+  date: dateField,
   shoulders_cm: z.number().positive().optional(),
   chest_cm: z.number().positive().optional(),
   waist_cm: z.number().positive().optional(),
@@ -17,7 +18,7 @@ export const anthropometrySchema = z.object({
   arm_length_cm: z.number().positive().optional(),
   leg_length_cm: z.number().positive().optional(),
   notes: z.string().optional(),
-})
+}))
 
 export function insertAnthropometry(db: Database.Database, athleteId: string, d: z.infer<typeof anthropometrySchema>) {
   const result = db.prepare(`
@@ -38,7 +39,7 @@ export default function anthropometryRouter(db: Database.Database): Router {
 
   router.get('/:athleteId/anthropometry', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM anthropometry_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM anthropometry_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 

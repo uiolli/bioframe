@@ -1,31 +1,10 @@
 import { Page, View, Text, Image } from '@react-pdf/renderer'
 import PdfFooter from './PdfFooter'
 import { S, C } from './pdfStyles'
+import { ageOn } from '../dateTime'
+import { sectionLabel } from '../reportSections'
+import { formatDay } from '../silhouette/measures'
 import type { Athlete, Center } from '@shared/types'
-
-const SECTION_LABELS: Record<string, string> = {
-  somatotype: 'Somatotipo',
-  bodyComposition: 'Composizione corporea',
-  strength: 'Forza massimale',
-  endurance: 'Resistenza aerobica',
-  flexibility: 'Flessibilita',
-  speed: 'Velocita e potenza',
-  running: 'Running',
-  anthropometry: 'Antropometria',
-  wellness: 'Wellness',
-  strongfirst: 'StrongFirst',
-}
-
-function calcAge(birth_date?: string): string {
-  if (!birth_date) return ''
-  const diff = Date.now() - new Date(birth_date).getTime()
-  return `${Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25))} anni`
-}
-
-function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
-}
 
 interface Props {
   athlete: Athlete
@@ -35,12 +14,13 @@ interface Props {
 }
 
 export default function CoverPage({ athlete, sections, reportDate, center }: Props) {
+  const age = ageOn(athlete.birth_date, reportDate)
+  const born = athlete.sex === 'M' ? 'Nato il' : athlete.sex === 'F' ? 'Nata il' : 'Data di nascita'
   const meta = [
-    athlete.birth_date && `Nato il ${fmtDate(athlete.birth_date)}`,
-    athlete.birth_date && calcAge(athlete.birth_date),
+    athlete.birth_date && `${born} ${formatDay(athlete.birth_date)}`,
+    age !== null && `${age} anni`,
     athlete.sport,
-    athlete.sex,
-  ].filter(Boolean).join('  -  ')
+  ].filter(Boolean).join('  ·  ')
 
   return (
     <Page size="A4" style={S.page}>
@@ -50,7 +30,7 @@ export default function CoverPage({ athlete, sections, reportDate, center }: Pro
           {center?.logo ? <Image src={center.logo} style={{ height: 48, maxWidth: 150, objectFit: 'contain', objectPosition: 'left' }} /> : null}
           <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 13, color: C.dark, flex: 1 }}>{center?.name ?? ''}</Text>
         </View>
-        <Text style={{ fontFamily: 'Helvetica', fontSize: 8, color: C.muted }}>{fmtDate(reportDate)}</Text>
+        <Text style={{ fontFamily: 'Helvetica', fontSize: 8, color: C.muted }}>{formatDay(reportDate)}</Text>
       </View>
 
       {/* Title */}
@@ -70,7 +50,7 @@ export default function CoverPage({ athlete, sections, reportDate, center }: Pro
       <View style={{ borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {sections.map(s => (
           <View key={s} style={{ backgroundColor: C.dark, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3 }}>
-            <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: '#ffffff' }}>{SECTION_LABELS[s] ?? s}</Text>
+            <Text style={{ fontFamily: 'Helvetica', fontSize: 7, color: '#ffffff' }}>{sectionLabel(s)}</Text>
           </View>
         ))}
       </View>

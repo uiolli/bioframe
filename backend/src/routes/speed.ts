@@ -1,11 +1,12 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField, withSomeValue } from '../validation'
 import { calcWatts } from '../calculations/speed'
 
-const schema = z.object({
-  date: z.string(),
-  body_weight_kg: z.number().positive(),
+const schema = withSomeValue(z.object({
+  date: dateField,
+  body_weight_kg: z.number().positive().optional(), // serve ai watt del salto
   sprint_10m_s: z.number().positive().optional(),
   sprint_30m_s: z.number().positive().optional(),
   sprint_60m_s: z.number().positive().optional(),
@@ -14,14 +15,14 @@ const schema = z.object({
   vertical_jump_cm: z.number().positive().optional(),
   horizontal_jump_cm: z.number().positive().optional(),
   notes: z.string().optional(),
-})
+}))
 
 export default function speedRouter(db: Database.Database): Router {
   const router = Router()
 
   router.get('/:athleteId/speed', (req, res) => {
     res.json(db.prepare(
-      'SELECT * FROM speed_measurements WHERE athlete_id = ? ORDER BY date DESC'
+      'SELECT * FROM speed_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC'
     ).all(req.params.athleteId))
   })
 
@@ -32,11 +33,11 @@ export default function speedRouter(db: Database.Database): Router {
     const watts_estimated = calcWatts(d.vertical_jump_cm, d.body_weight_kg)
     const result = db.prepare(`
       INSERT INTO speed_measurements
-        (athlete_id, date, sprint_10m_s, sprint_30m_s, sprint_60m_s, sprint_100m_s, sprint_400m_s,
+        (athlete_id, date, body_weight_kg, sprint_10m_s, sprint_30m_s, sprint_60m_s, sprint_100m_s, sprint_400m_s,
          vertical_jump_cm, horizontal_jump_cm, watts_estimated, notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
-      req.params.athleteId, d.date,
+      req.params.athleteId, d.date, d.body_weight_kg ?? null,
       d.sprint_10m_s ?? null, d.sprint_30m_s ?? null, d.sprint_60m_s ?? null,
       d.sprint_100m_s ?? null, d.sprint_400m_s ?? null,
       d.vertical_jump_cm ?? null, d.horizontal_jump_cm ?? null,
@@ -52,11 +53,11 @@ export default function speedRouter(db: Database.Database): Router {
     const watts_estimated = calcWatts(d.vertical_jump_cm, d.body_weight_kg)
     const result = db.prepare(`
       UPDATE speed_measurements SET
-        date=?, sprint_10m_s=?, sprint_30m_s=?, sprint_60m_s=?, sprint_100m_s=?, sprint_400m_s=?,
+        date=?, body_weight_kg=?, sprint_10m_s=?, sprint_30m_s=?, sprint_60m_s=?, sprint_100m_s=?, sprint_400m_s=?,
         vertical_jump_cm=?, horizontal_jump_cm=?, watts_estimated=?, notes=?
       WHERE id=? AND athlete_id=?
     `).run(
-      d.date,
+      d.date, d.body_weight_kg ?? null,
       d.sprint_10m_s ?? null, d.sprint_30m_s ?? null, d.sprint_60m_s ?? null,
       d.sprint_100m_s ?? null, d.sprint_400m_s ?? null,
       d.vertical_jump_cm ?? null, d.horizontal_jump_cm ?? null,

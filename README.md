@@ -1,6 +1,6 @@
 # BioFrame
 
-Strumento di profilazione atleti — monorepo con API REST (backend) e interfaccia React (frontend). Traccia più ambiti di misurazione per atleta (somatotipo, composizione corporea, forza, resistenza, flessibilità, velocità, antropometria, benessere).
+Strumento di profilazione atleti — monorepo con API REST (backend) e interfaccia React (frontend). Traccia più ambiti di misurazione per atleta (somatotipo, composizione corporea, forza, resistenza, velocità, corsa, flessibilità, circonferenze, StrongFirst, benessere) e crea il report PDF.
 
 ---
 
@@ -24,7 +24,7 @@ Dalla cartella del progetto:
 npm run install:all
 ```
 
-Installa le dipendenze di root, `backend/` e `frontend/`.
+Installa le dipendenze di root, `backend/` e `frontend/`. Su Windows basta un doppio clic su `setup.bat`.
 
 ---
 
@@ -34,11 +34,11 @@ Installa le dipendenze di root, `backend/` e `frontend/`.
 npm run dev
 ```
 
-Avvia contemporaneamente:
+Su Windows basta un doppio clic su `start.bat`. Avvia contemporaneamente:
 - Backend (Express) su `http://localhost:3001`
-- Frontend (Vite) su `http://localhost:5173`
+- Frontend (Vite) su `http://localhost:5174`
 
-Apri il browser su **http://localhost:5173**. Al primo avvio una procedura guidata chiede i dati del centro e crea il primo amministratore.
+Apri il browser su **http://localhost:5174**. Al primo avvio una procedura guidata chiede i dati del centro e crea il primo amministratore.
 
 Per usare un solo indirizzo, senza Vite: `npm run build` in `frontend/`, poi avvia il backend e apri `http://localhost:3001`.
 

@@ -1,5 +1,7 @@
 import { num, withFullComposition } from '../composition'
+import { BMI_BANDS, VO2_BANDS, bandIndex, strengthLevel } from '../levels'
 import { formatDay } from '../silhouette/measures'
+import { fixed, time, withUnit } from './pdfFormat'
 import type {
   SomatotypeMeasurement, BodyCompositionMeasurement, StrengthMeasurement,
   EnduranceMeasurement, FlexibilityMeasurement, SpeedMeasurement,
@@ -7,228 +9,237 @@ import type {
   StrongfirstTestSfg1, StrongfirstTestSfg2, StrongfirstSs, StrongfirstEtk, StrongfirstPm,
 } from '@shared/types'
 
-type Trend = 'miglioramento' | 'stabile' | 'peggioramento'
+/**
+ * Andamento dalla prima misura. `mixed`: alcuni valori salgono e altri scendono; `none`: manca un confronto;
+ * `neutral`: misure che descrivono il fisico, dove più alto non vuol dire né meglio né peggio.
+ */
+export type Trend = 'up' | 'down' | 'stable' | 'mixed' | 'none' | 'neutral'
+export interface Reading { text: string; trend: Trend }
 
-function trend(first: number | undefined, last: number | undefined, higherIsBetter = true): Trend {
-  if (first == null || last == null) return 'stabile'
-  const diff = last - first
-  if (Math.abs(diff) < 0.01) return 'stabile'
-  return (higherIsBetter ? diff > 0 : diff < 0) ? 'miglioramento' : 'peggioramento'
+export const TREND_LABELS: Record<Trend, string> = {
+  up: 'in miglioramento', down: 'in calo', stable: 'stabile', mixed: 'risultati misti', none: 'nessun confronto', neutral: '',
 }
 
-function delta(prev: number | undefined, curr: number | undefined, digits = 1): string {
-  if (prev == null || curr == null) return ''
-  const d = curr - prev
-  const sign = d > 0 ? '+' : ''
-  return `${sign}${d.toFixed(digits)}`
+interface Item<M> {
+  name: string
+  value: (m: M) => number | null | undefined
+  format: (v: number) => string
+  unit?: string           // scritta una volta sola, dopo il secondo valore
+  lowerIsBetter?: boolean
+}
+interface Pair { first: number; last: number; since: string }
+
+/** Il valore più recente e il primo registrato, saltando le misure che non lo contengono. */
+function pairOf<M extends { date: string }>(ms: M[], value: Item<M>['value']): Pair | null {
+  const found = ms.filter(m => value(m) != null)
+  if (found.length < 2) return null
+  const first = found[found.length - 1]
+  return { first: value(first)!, last: value(found[0])!, since: first.date }
 }
 
-function formatDate(d: string): string {
-  const [y, m, day] = d.split('-')
-  return `${day}/${m}/${y}`
+const range = <M,>(i: Item<M>, p: Pair) => `da ${i.format(p.first)} a ${i.format(p.last)}${i.unit ? ` ${i.unit}` : ''}`
+
+/** Divide i valori tra migliorati, in calo e stabili. */
+function progress<M extends { date: string }>(ms: M[], items: Item<M>[]): Reading {
+  const up: string[] = [], down: string[] = [], same: string[] = []
+  for (const i of items) {
+    const p = pairOf(ms, i.value)
+    if (!p) continue
+    if (i.format(p.first) === i.format(p.last)) same.push(i.name)
+    else (p.last > p.first !== !!i.lowerIsBetter ? up : down).push(`${i.name} (${range(i, p)})`)
+  }
+  if (!up.length && !down.length && !same.length) return { text: 'Serve una seconda misura per un confronto.', trend: 'none' }
+  const text = [
+    `Dalla prima misura.`,
+    up.length && `In miglioramento: ${up.join(', ')}.`,
+    down.length && `In calo: ${down.join(', ')}.`,
+    same.length && `Stabile: ${same.join(', ')}.`,
+  ].filter(Boolean).join(' ')
+  return { text, trend: up.length && down.length ? 'mixed' : up.length ? 'up' : down.length ? 'down' : 'stable' }
 }
 
+/** Per le misure che descrivono il fisico: dice cosa è cambiato, senza giudicare. */
+function changes<M extends { date: string }>(ms: M[], items: Item<M>[]): string {
+  if (ms.length < 2) return ''
+  const parts = items.flatMap(i => {
+    const p = pairOf(ms, i.value)
+    return p && i.format(p.first) !== i.format(p.last) ? [`${i.name} ${range(i, p)}`] : []
+  })
+  return parts.length ? `Dalla prima misura (${formatDay(ms[ms.length - 1].date)}): ${parts.join(', ')}.` : 'Dalla prima misura i valori non sono cambiati.'
+}
+
+/** Gli ultimi valori disponibili, uno dopo l'altro. */
+function latest<M>(m: M, items: Item<M>[]): string {
+  const parts = items.flatMap(i => {
+    const v = i.value(m)
+    return v == null ? [] : [`${i.name} ${i.format(v)}${i.unit ? ` ${i.unit}` : ''}`]
+  })
+  return parts.length ? `Ultima misura: ${parts.join(', ')}.` : ''
+}
+
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ')
+const one = (v: number) => withUnit(v)
+
+const LIFTS: (Item<StrengthMeasurement> & { lift: 'squat' | 'bench' | 'deadlift' | 'ohp'; title: string })[] = [
+  { lift: 'squat', title: 'Squat', name: 'squat', value: m => m.squat_rel, format: v => fixed(v, 2) },
+  { lift: 'bench', title: 'Panca', name: 'panca', value: m => m.bench_rel, format: v => fixed(v, 2) },
+  { lift: 'deadlift', title: 'Stacco', name: 'stacco', value: m => m.deadlift_rel, format: v => fixed(v, 2) },
+  { lift: 'ohp', title: 'Lento avanti', name: 'lento avanti', value: m => m.ohp_rel, format: v => fixed(v, 2) },
+]
+const FLEX: Item<FlexibilityMeasurement>[] = [
+  { name: 'Sit & Reach', value: m => m.sit_reach_cm, format: one, unit: 'cm' },
+  { name: 'Back Scratch', value: m => m.back_scratch_cm, format: one, unit: 'cm' },
+  { name: 'Straight Leg Raise', value: m => m.straight_leg_raise_deg, format: one, unit: 'gradi' },
+  { name: 'Thomas Test', value: m => m.thomas_test_score, format: one, unit: 'su 3' },
+  { name: 'Lunge Test', value: m => m.lunge_test_cm, format: one, unit: 'cm' },
+  { name: 'Deep Squat', value: m => m.deep_squat_score, format: one, unit: 'su 3' },
+]
+const SPEED: Item<SpeedMeasurement>[] = [
+  { name: 'salto verticale', value: m => m.vertical_jump_cm, format: one, unit: 'cm' },
+  { name: 'salto orizzontale', value: m => m.horizontal_jump_cm, format: one, unit: 'cm' },
+  { name: '10 m', value: m => m.sprint_10m_s, format: one, unit: 's', lowerIsBetter: true },
+  { name: '30 m', value: m => m.sprint_30m_s, format: one, unit: 's', lowerIsBetter: true },
+  { name: '60 m', value: m => m.sprint_60m_s, format: one, unit: 's', lowerIsBetter: true },
+  { name: '100 m', value: m => m.sprint_100m_s, format: one, unit: 's', lowerIsBetter: true },
+  { name: '400 m', value: m => m.sprint_400m_s, format: one, unit: 's', lowerIsBetter: true },
+]
+const RUNNING: Item<RunningMeasurement>[] = [
+  { name: '5 km', value: m => m.dist_5000m_s, format: time, lowerIsBetter: true },
+  { name: '10 km', value: m => m.dist_10km_s, format: time, lowerIsBetter: true },
+  { name: 'mezza maratona', value: m => m.dist_half_s, format: time, lowerIsBetter: true },
+  { name: 'maratona', value: m => m.dist_marathon_s, format: time, lowerIsBetter: true },
+]
+const GIRTHS: Item<AnthropometryMeasurement>[] = [
+  { name: 'spalle', value: m => m.shoulders_cm, format: one, unit: 'cm' },
+  { name: 'torace', value: m => m.chest_cm, format: one, unit: 'cm' },
+  { name: 'vita', value: m => m.waist_cm, format: one, unit: 'cm' },
+  { name: 'fianchi', value: m => m.hips_cm, format: one, unit: 'cm' },
+  { name: 'braccio', value: m => m.arm_cm, format: one, unit: 'cm' },
+  { name: 'coscia', value: m => m.thigh_cm, format: one, unit: 'cm' },
+  { name: 'polpaccio', value: m => m.calf_cm, format: one, unit: 'cm' },
+]
+const WELLNESS: Item<WellnessMeasurement>[] = [
+  { name: 'variabilità cardiaca', value: m => m.hrv_ms, format: one, unit: 'ms' },
+  { name: 'prontezza', value: m => m.readiness_score, format: one, unit: 'su 10' },
+  { name: 'qualità del sonno', value: m => m.sleep_quality, format: one, unit: 'su 5' },
+  { name: 'fatica', value: m => m.fatigue_score, format: one, unit: 'su 10', lowerIsBetter: true },
+]
+
+function evaluated<M extends { date: string }>(ms: M[], items: Item<M>[]): Reading {
+  const p = progress(ms, items)
+  return { text: join(latest(ms[0], items), p.text), trend: p.trend }
+}
+
+/** Ogni elenco è ordinato dalla misura più recente e contiene almeno una misura. */
 export const interpret = {
-  somatotype(ms: SomatotypeMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0], first = ms[ms.length - 1]
-    if (ms.length === 1) {
-      return `Profilo attuale: categoria ${last.category}. Endomorfia ${last.endo}, Mesomorfia ${last.meso}, Ectomorfia ${last.ecto}.`
+  somatotype(ms: SomatotypeMeasurement[]): Reading {
+    const last = ms[0]
+    return {
+      trend: 'neutral',
+      text: join(
+        `Categoria attuale: ${last.category}, con endomorfia ${one(last.endo)}, mesomorfia ${one(last.meso)} ed ectomorfia ${one(last.ecto)}.`,
+        changes(ms, [
+          { name: 'endomorfia', value: m => m.endo, format: one },
+          { name: 'mesomorfia', value: m => m.meso, format: one },
+          { name: 'ectomorfia', value: m => m.ecto, format: one },
+        ]),
+      ),
     }
-    const mesoTrend = trend(first.meso, last.meso)
-    const endoTrend = trend(first.endo, last.endo, false)
-    const dMeso = delta(ms[1]?.meso, last.meso)
-    const dEndo = delta(ms[1]?.endo, last.endo)
-    const period = `${formatDate(first.date)} - ${formatDate(last.date)}`
-    let text = `Profilo ${mesoTrend === 'miglioramento' ? 'in miglioramento' : mesoTrend === 'peggioramento' ? 'in peggioramento' : 'stabile'} nel periodo ${period}. `
-    if (mesoTrend === 'miglioramento') text += `La mesomorfia e aumentata da ${first.meso} a ${last.meso} (${delta(first.meso, last.meso)}), indicando un incremento della massa muscolare. `
-    if (endoTrend === 'miglioramento') text += `L'endomorfia e diminuita da ${first.endo} a ${last.endo} (${delta(first.endo, last.endo)}), segnalando una riduzione della componente grassa. `
-    if (ms[1]) text += `Rispetto alla misurazione precedente: Meso ${dMeso || '='}, Endo ${dEndo || '='}.`
-    text += ` Categoria attuale: ${last.category}.`
-    return text
   },
 
-  bodyComposition(ms: BodyCompositionMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0], first = ms[ms.length - 1]
-    const bmiCat = last.bmi < 18.5 ? 'Sottopeso' : last.bmi < 25 ? 'Normopeso' : last.bmi < 30 ? 'Sovrappeso' : 'Obesita'
-    if (ms.length === 1) {
-      return `BMI attuale ${last.bmi.toFixed(1)} (${bmiCat}). Grasso corporeo ${last.body_fat_pct.toFixed(1)}%, massa magra ${last.lean_mass_kg.toFixed(1)} kg.`
+  bodyComposition(ms: BodyCompositionMeasurement[]): Reading {
+    const last = ms[0], f1 = (v: number) => fixed(v, 1)
+    return {
+      trend: 'neutral',
+      text: join(
+        `BMI ${f1(last.bmi)} (${BMI_BANDS[bandIndex(last.bmi, BMI_BANDS)].label.replace(/^./, c => c.toLowerCase())}), grasso stimato ${f1(last.body_fat_pct)}%, massa magra stimata ${f1(last.lean_mass_kg)} kg.`,
+        changes(ms, [
+          { name: 'BMI', value: m => m.bmi, format: f1 },
+          { name: 'grasso', value: m => m.body_fat_pct, format: v => `${f1(v)}%` },
+          { name: 'massa magra', value: m => m.lean_mass_kg, format: f1, unit: 'kg' },
+        ]),
+      ),
     }
-    const fatTrend = trend(first.body_fat_pct, last.body_fat_pct, false)
-    const leanTrend = trend(first.lean_mass_kg, last.lean_mass_kg)
-    let text = `BMI attuale ${last.bmi.toFixed(1)} (${bmiCat}). `
-    text += `Grasso corporeo: ${fatTrend === 'miglioramento' ? 'diminuito' : fatTrend === 'peggioramento' ? 'aumentato' : 'stabile'} dal ${first.body_fat_pct.toFixed(1)}% al ${last.body_fat_pct.toFixed(1)}% (${delta(first.body_fat_pct, last.body_fat_pct)}%). `
-    text += `Massa magra: ${leanTrend === 'miglioramento' ? 'aumentata' : leanTrend === 'peggioramento' ? 'diminuita' : 'stabile'} da ${first.lean_mass_kg.toFixed(1)} a ${last.lean_mass_kg.toFixed(1)} kg (${delta(first.lean_mass_kg, last.lean_mass_kg)} kg).`
-    return text
   },
 
-  /** `ms` contiene solo misurazioni con tutte e 4 le parti, dalla più recente. */
-  composition(ms: ReturnType<typeof withFullComposition>): string {
+  /** `ms` contiene solo misurazioni con tutte e 4 le parti. */
+  composition(ms: ReturnType<typeof withFullComposition>): Reading {
     const last = ms[0], first = ms[ms.length - 1]
     const now = `Al ${formatDay(last.date)} il grasso stimato è ${num(last.composition.fat_pct)}% e il muscolo ${num(last.composition.muscle_kg)} kg.`
-    if (ms.length === 1) return now
-    const change = (name: string, d: number, up: string, down: string, unit: string) =>
-      Math.abs(d) < 0.05 ? `${name} invariato` : `${name} ${d > 0 ? up : down} di ${num(Math.abs(d))} ${unit}`
-    return `${now} Dal ${formatDay(first.date)}: ${change('grasso', last.composition.fat_kg - first.composition.fat_kg, 'aumentato', 'diminuito', 'kg')}, `
-      + `${change('muscolo', last.composition.muscle_kg - first.composition.muscle_kg, 'aumentato', 'in calo', 'kg')}. `
-      + 'Le ossa cambiano poco negli adulti: piccole differenze dipendono di solito da come si prende la misura.'
+    if (ms.length === 1) return { text: now, trend: 'neutral' }
+    const change = (name: string, d: number, up: string, down: string) =>
+      Math.abs(d) < 0.05 ? `${name} invariato` : `${name} ${d > 0 ? up : down} di ${num(Math.abs(d))} kg`
+    return {
+      trend: 'neutral',
+      text: `${now} Dal ${formatDay(first.date)}: ${change('grasso', last.composition.fat_kg - first.composition.fat_kg, 'aumentato', 'diminuito')}, `
+        + `${change('muscolo', last.composition.muscle_kg - first.composition.muscle_kg, 'aumentato', 'in calo')}. `
+        + 'Le ossa cambiano poco negli adulti: piccole differenze dipendono di solito da come si prende la misura.',
+    }
   },
 
-  strength(ms: StrengthMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
+  strength(ms: StrengthMeasurement[]): Reading {
+    const lifts = LIFTS.flatMap(l => {
+      const rel = l.value(ms[0])
+      return rel == null ? [] : [`${l.title} ${fixed(rel, 2)} volte il peso (${strengthLevel(l.lift, rel)})`]
+    })
+    const p = progress(ms, LIFTS)
+    return { text: join(lifts.length ? `Forza relativa attuale: ${lifts.join(', ')}.` : '', p.text), trend: p.trend }
+  },
+
+  endurance(ms: EnduranceMeasurement[]): Reading {
     const last = ms[0], first = ms[ms.length - 1]
-    const lifts = [
-      { name: 'Squat', rel: last.squat_rel, firstRel: first.squat_rel },
-      { name: 'Panca', rel: last.bench_rel, firstRel: first.bench_rel },
-      { name: 'Stacco', rel: last.deadlift_rel, firstRel: first.deadlift_rel },
-    ].filter(l => l.rel != null)
-    if (lifts.length === 0) return "Dati di forza non sufficienti per l'interpretazione."
-    const best = lifts.reduce((a, b) => (b.rel! > a.rel! ? b : a))
-    let text = `Il punto di forza principale e ${best.name} con una forza relativa di ${best.rel!.toFixed(2)} volte il peso corporeo. `
-    if (ms.length > 1) {
-      const improved = lifts.filter(l => l.firstRel != null && l.rel! > l.firstRel!)
-      if (improved.length > 0) text += `Miglioramento registrato in: ${improved.map(l => l.name).join(', ')}. `
+    const level = VO2_BANDS[bandIndex(last.vo2max, VO2_BANDS)].label.toLowerCase()
+    const { trend } = progress(ms, [{ name: 'VO2max', value: m => m.vo2max, format: v => fixed(v, 1) }])
+    const pct = first.vo2max > 0 ? Math.round((last.vo2max - first.vo2max) / first.vo2max * 100) : 0
+    const change = trend === 'none' ? 'Serve una seconda misura per un confronto.'
+      : `Dal ${formatDay(first.date)} è passato da ${one(first.vo2max)} a ${one(last.vo2max)}${pct ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}.`
+    const tests = new Set(ms.map(m => m.test_type))
+    return {
+      trend,
+      text: join(
+        `VO2max ${one(last.vo2max)} ml/kg/min: capacità aerobica ${level}.`, change,
+        tests.size > 1 ? 'Le misure vengono da test diversi: il confronto è indicativo.' : '',
+        last.resting_hr != null ? `Frequenza a riposo ${last.resting_hr} bpm.` : '',
+      ),
     }
-    const lvl = best.rel! >= 2.0 ? 'Avanzato' : best.rel! >= 1.5 ? 'Intermedio' : 'Principiante'
-    text += `Livello stimato per il miglior esercizio: ${lvl}.`
-    return text
   },
 
-  endurance(ms: EnduranceMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0], first = ms[ms.length - 1]
-    const cat = last.vo2max >= 55 ? 'Eccellente' : last.vo2max >= 45 ? 'Buona' : last.vo2max >= 35 ? 'Nella media' : last.vo2max >= 25 ? 'Sotto la media' : 'Scarsa'
-    let text = `VO2max attuale: ${last.vo2max} ml/kg/min - capacita aerobica ${cat}. `
-    if (ms.length > 1) {
-      const t = trend(first.vo2max, last.vo2max)
-      const pct = (((last.vo2max - first.vo2max) / first.vo2max) * 100).toFixed(0)
-      text += `Dal ${formatDate(first.date)} ad oggi il VO2max e ${t === 'miglioramento' ? `migliorato del ${pct}%` : t === 'peggioramento' ? `peggiorato del ${Math.abs(Number(pct))}%` : 'rimasto stabile'}. `
-    }
-    if (last.resting_hr != null) text += `FC a riposo: ${last.resting_hr} bpm.`
-    return text
-  },
+  flexibility: (ms: FlexibilityMeasurement[]): Reading => evaluated(ms, FLEX),
+  speed: (ms: SpeedMeasurement[]): Reading => evaluated(ms, SPEED),
+  running: (ms: RunningMeasurement[]): Reading => evaluated(ms, RUNNING),
+  wellness: (ms: WellnessMeasurement[]): Reading => evaluated(ms, WELLNESS),
+  anthropometry: (ms: AnthropometryMeasurement[]): Reading =>
+    ({ text: join(latest(ms[0], GIRTHS), changes(ms, GIRTHS)), trend: 'neutral' }),
 
-  flexibility(ms: FlexibilityMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0]
-    const parts: string[] = []
-    if (last.sit_reach_cm != null) parts.push(`Sit & Reach ${last.sit_reach_cm} cm`)
-    if (last.deep_squat_score != null) parts.push(`Deep Squat FMS ${last.deep_squat_score}/3`)
-    if (last.straight_leg_raise_deg != null) parts.push(`Straight Leg Raise ${last.straight_leg_raise_deg} gradi`)
-    if (ms.length > 1 && last.sit_reach_cm != null && ms[ms.length-1].sit_reach_cm != null) {
-      const t = trend(ms[ms.length-1].sit_reach_cm!, last.sit_reach_cm)
-      return `Flessibilita ${t === 'miglioramento' ? 'in miglioramento' : t === 'peggioramento' ? 'in calo' : 'stabile'}. Ultima sessione: ${parts.join(', ')}.`
-    }
-    return `Ultima sessione: ${parts.join(', ') || 'dati parziali'}.`
-  },
-
-  speed(ms: SpeedMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0]
-    const parts: string[] = []
-    if (last.sprint_10m_s != null) parts.push(`10m: ${last.sprint_10m_s}s`)
-    if (last.sprint_30m_s != null) parts.push(`30m: ${last.sprint_30m_s}s`)
-    if (last.vertical_jump_cm != null) parts.push(`Salto verticale: ${last.vertical_jump_cm} cm`)
-    if (last.watts_estimated != null) parts.push(`Potenza stimata: ${last.watts_estimated} W`)
-    if (ms.length > 1 && last.vertical_jump_cm != null && ms[ms.length-1].vertical_jump_cm != null) {
-      const t = trend(ms[ms.length-1].vertical_jump_cm!, last.vertical_jump_cm)
-      return `Potenza esplosiva ${t === 'miglioramento' ? 'in miglioramento' : t === 'peggioramento' ? 'in calo' : 'stabile'}. Ultima sessione: ${parts.join(', ')}.`
-    }
-    return `Ultima sessione: ${parts.join(', ') || 'dati parziali'}.`
-  },
-
-  running(ms: RunningMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0], first = ms[ms.length - 1]
-    const fmtTime = (s?: number) => {
-      if (s == null) return '-'
-      const h = Math.floor(s / 3600)
-      const m = Math.floor((s % 3600) / 60)
-      const sec = Math.round(s % 60)
-      if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`
-      return `${m}:${String(sec).padStart(2,'0')}`
-    }
-    const parts: string[] = []
-    if (last.dist_5000m_s != null) parts.push(`5km: ${fmtTime(last.dist_5000m_s)}`)
-    if (last.dist_10km_s != null) parts.push(`10km: ${fmtTime(last.dist_10km_s)}`)
-    if (last.dist_half_s != null) parts.push(`Mezza: ${fmtTime(last.dist_half_s)}`)
-    if (last.dist_marathon_s != null) parts.push(`Maratona: ${fmtTime(last.dist_marathon_s)}`)
-    if (ms.length > 1 && last.dist_10km_s != null && first.dist_10km_s != null) {
-      const t = trend(first.dist_10km_s, last.dist_10km_s, false)
-      return `Performance 10km ${t === 'miglioramento' ? 'in miglioramento' : t === 'peggioramento' ? 'in calo' : 'stabile'} (${fmtTime(first.dist_10km_s)} - ${fmtTime(last.dist_10km_s)}). ${parts.join(', ')}.`
-    }
-    return `Ultima sessione: ${parts.join(', ') || 'dati parziali'}.`
-  },
-
-  anthropometry(ms: AnthropometryMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0]
-    const parts: string[] = []
-    if (last.shoulders_cm != null) parts.push(`Spalle: ${last.shoulders_cm} cm`)
-    if (last.chest_cm != null) parts.push(`Torace: ${last.chest_cm} cm`)
-    if (last.waist_cm != null) parts.push(`Vita: ${last.waist_cm} cm`)
-    if (last.hips_cm != null) parts.push(`Fianchi: ${last.hips_cm} cm`)
-    if (last.arm_cm != null) parts.push(`Braccio: ${last.arm_cm} cm`)
-    if (last.thigh_cm != null) parts.push(`Coscia: ${last.thigh_cm} cm`)
-    if (ms.length > 1 && last.waist_cm != null && ms[ms.length-1].waist_cm != null) {
-      const d = delta(ms[ms.length-1].waist_cm, last.waist_cm)
-      return `Circonferenza vita: ${last.waist_cm} cm (${d || '='} rispetto alla prec.). ${parts.join(', ')}.`
-    }
-    return `Ultima sessione: ${parts.join(', ') || 'dati parziali'}.`
-  },
-
-  wellness(ms: WellnessMeasurement[]): string {
-    if (ms.length === 0) return 'Nessuna misurazione disponibile.'
-    const last = ms[0]
-    const parts: string[] = []
-    if (last.hrv_ms != null) parts.push(`HRV: ${last.hrv_ms} ms`)
-    if (last.readiness_score != null) parts.push(`Prontezza: ${last.readiness_score}/10`)
-    if (last.sleep_quality != null) parts.push(`Qualita sonno: ${last.sleep_quality}/5`)
-    if (last.fatigue_score != null) parts.push(`Fatica: ${last.fatigue_score}/10`)
-    if (ms.length > 1 && last.readiness_score != null && ms[ms.length-1].readiness_score != null) {
-      const t = trend(ms[ms.length-1].readiness_score!, last.readiness_score)
-      return `Benessere generale ${t === 'miglioramento' ? 'in miglioramento' : t === 'peggioramento' ? 'in calo' : 'stabile'}. Ultima sessione: ${parts.join(', ')}.`
-    }
-    return `Ultima sessione: ${parts.join(', ') || 'dati parziali'}.`
-  },
-
-  strongfirst(data: {
+  strongfirst(d: {
     sfg1: StrongfirstTestSfg1[], sfg2: StrongfirstTestSfg2[],
     ss: StrongfirstSs[], etk: StrongfirstEtk[], pm: StrongfirstPm[],
-  }): string {
-    const parts: string[] = []
-    if (data.sfg1.length > 0) {
-      const last = data.sfg1[0]
-      parts.push(`SFG1: ${last.overall_pass ? 'SUPERATO' : 'non superato'} con ${last.kb_weight_kg ?? '?'} kg`)
+  }): Reading {
+    const kb = (kg?: number | null) => kg == null ? '' : ` con ${one(kg)} kg`
+    const test = (name: string, m?: { overall_pass?: number; kb_weight_kg?: number; date: string }) =>
+      m ? [`Ultimo test ${name}${kb(m.kb_weight_kg)} (${formatDay(m.date)}): ${m.overall_pass ? 'superato' : 'non superato'}.`] : []
+    const session = (name: string, m?: { kb_weight_kg?: number; date: string }) =>
+      m ? [`Ultima sessione ${name}${kb(m.kb_weight_kg)}: ${formatDay(m.date)}.`] : []
+    return {
+      trend: 'neutral',
+      text: [
+        ...test('SFG1', d.sfg1[0]), ...test('SFG2', d.sfg2[0]), ...session('Simple & Sinister', d.ss[0]),
+        ...session('Enter the Kettlebell', d.etk[0]), ...session('Program Minimum', d.pm[0]),
+      ].join(' '),
     }
-    if (data.sfg2.length > 0) {
-      const last = data.sfg2[0]
-      parts.push(`SFG2: ${last.overall_pass ? 'SUPERATO' : 'non superato'}`)
-    }
-    if (data.ss.length > 0) {
-      const last = data.ss[0]
-      parts.push(`S&S: ${last.kb_weight_kg ?? '?'} kg`)
-    }
-    if (parts.length === 0) return 'Nessuna sessione StrongFirst registrata.'
-    return parts.join('. ') + '.'
   },
 
-  overall(domainTexts: Record<string, string>): string {
-    const domains = Object.keys(domainTexts)
-    if (domains.length === 0) return ''
-    const improving = domains.filter(d =>
-      domainTexts[d].includes('miglioramento') || domainTexts[d].includes('migliorato') ||
-      domainTexts[d].includes('aumentata') || domainTexts[d].includes('diminuito')
+  /** La sintesi si basa sull'andamento calcolato di ogni sezione, mai sulle parole del suo testo. */
+  overall(sections: [string, Reading][]): string {
+    const names = (t: Trend) => sections.filter(([, r]) => r.trend === t).map(([name]) => name).join(', ')
+    const lines: [Trend, string][] = [
+      ['up', 'In miglioramento'], ['mixed', 'Alcuni valori migliorano e altri calano'],
+      ['stable', 'Senza variazioni'], ['down', 'In calo, da seguire'], ['none', 'Con una sola misura, ancora senza confronto'],
+    ]
+    const parts = lines.flatMap(([t, intro]) => names(t) ? [`${intro}: ${names(t)}.`] : [])
+    return join(
+      parts.length ? `Andamento dalla prima misura. ${parts.join(' ')}` : '',
+      names('neutral') ? `Queste sezioni descrivono la situazione attuale e i cambiamenti, senza un voto: ${names('neutral')}.` : '',
     )
-    const declining = domains.filter(d =>
-      domainTexts[d].includes('peggioramento') || domainTexts[d].includes('peggiorato') ||
-      domainTexts[d].includes('in calo')
-    )
-    let text = `Report basato su ${domains.length} domini analizzati. `
-    if (improving.length > 0) text += `Tendenza positiva registrata in: ${improving.join(', ')}. `
-    if (declining.length > 0) text += `Aree da monitorare: ${declining.join(', ')}. `
-    if (improving.length === 0 && declining.length === 0) text += 'I parametri risultano complessivamente stabili.'
-    return text
   },
 }

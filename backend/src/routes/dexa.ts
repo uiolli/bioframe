@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type Database from 'better-sqlite3'
+import { dateField } from '../validation'
 
 // I limiti servono a fermare gli errori di unità (es. grammi al posto di kg).
 const schema = z.object({
-  date: z.string().min(1),
+  date: dateField,
   bmc_kg: z.number().positive().max(10).optional(),
   bmd_g_cm2: z.number().positive().max(3).optional(),
   z_score: z.number().min(-10).max(10).optional(),
@@ -20,15 +21,12 @@ export default function dexaRouter(db: Database.Database): Router {
   const byId = db.prepare('SELECT * FROM dexa_measurements WHERE id = ?')
 
   router.get('/:athleteId/dexa', (req, res) => {
-    res.json(db.prepare('SELECT * FROM dexa_measurements WHERE athlete_id = ? ORDER BY date DESC').all(req.params.athleteId))
+    res.json(db.prepare('SELECT * FROM dexa_measurements WHERE athlete_id = ? ORDER BY date DESC, id DESC').all(req.params.athleteId))
   })
 
   router.post('/:athleteId/dexa', (req, res) => {
     const parse = schema.safeParse(req.body)
     if (!parse.success) return res.status(400).json({ error: parse.error.flatten() })
-    if (!db.prepare('SELECT 1 FROM athletes WHERE id = ?').get(req.params.athleteId)) {
-      return res.status(404).json({ error: 'Atleta non trovato' })
-    }
     const d = parse.data
     const result = db.prepare(
       'INSERT INTO dexa_measurements (athlete_id, date, bmc_kg, bmd_g_cm2, z_score, t_score, notes) VALUES (?,?,?,?,?,?,?)'

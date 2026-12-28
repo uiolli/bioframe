@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import { api } from '../../api/client'
@@ -7,44 +7,38 @@ import { buildTiles } from '../../lib/summary'
 import SubTabs from '../../components/SubTabs'
 import MeasurementHistory, { type Column } from '../../components/MeasurementHistory'
 import TrendGrid from '../../components/TrendGrid'
+import ErrorNote from '../../components/ErrorNote'
+import { today } from '../../lib/dateTime'
+import { useMeasurements } from '../../lib/useMeasurements'
+import { plain } from '../../lib/format'
 import type { WellnessMeasurement, NewWellnessMeasurement } from '@shared/types'
 
 type View = 'insert' | 'history' | 'charts'
-const EMPTY: NewWellnessMeasurement = { date: new Date().toISOString().split('T')[0] }
+const emptyForm = (): NewWellnessMeasurement => ({ date: today() })
 
 const COLS: Column<WellnessMeasurement>[] = [
-  { key: 'hrv_ms', label: 'HRV', format: v => `${v} ms` },
-  { key: 'sleep_quality', label: 'Sonno', format: v => `${v}/5` },
-  { key: 'rpe', label: 'RPE', format: v => `${v}/10` },
-  { key: 'readiness_score', label: 'Prontezza', format: v => `${v}/10` },
+  { key: 'hrv_ms', label: 'HRV', format: v => `${plain(v)} ms` },
+  { key: 'sleep_quality', label: 'Sonno', format: v => `${plain(v)}/5` },
+  { key: 'rpe', label: 'RPE', format: v => `${plain(v)}/10` },
+  { key: 'readiness_score', label: 'Prontezza', format: v => `${plain(v)}/10` },
 ]
 
 export default function WellnessPage() {
   const { id } = useParams<{ id: string }>()
   const athleteId = Number(id)
   const [view, setView] = useState<View>('insert')
-  const [measurements, setMeasurements] = useState<WellnessMeasurement[]>([])
-  const [form, setForm] = useState<NewWellnessMeasurement>(EMPTY)
+  const [form, setForm] = useState<NewWellnessMeasurement>(emptyForm)
   const [editId, setEditId] = useState<number | null>(null)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => { api.wellness.list(athleteId).then(setMeasurements) }, [athleteId])
+  const { measurements, error, saving, save, remove, clearError } = useMeasurements(api.wellness, athleteId)
 
   const setF = (k: keyof NewWellnessMeasurement) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: k === 'date' || k === 'notes' ? e.target.value : (e.target.value === '' ? undefined : Number(e.target.value)) }))
 
   async function handleSave() {
-    setSaving(true)
-    try {
-      if (editId) {
-        const u = await api.wellness.update(athleteId, editId, form)
-        setMeasurements(ms => ms.map(m => m.id === editId ? u : m)); setEditId(null)
-      } else {
-        const c = await api.wellness.create(athleteId, form)
-        setMeasurements(ms => [c, ...ms])
-      }
-      setForm(EMPTY); setView('history')
-    } finally { setSaving(false) }
+    if (!await save(() => form, editId)) return
+    setEditId(null)
+    setForm(emptyForm())
+    setView('history')
   }
 
   function startEdit(m: WellnessMeasurement) {
@@ -52,17 +46,12 @@ export default function WellnessPage() {
     setEditId(m.id); setView('insert')
   }
 
-  async function handleDelete(measId: number) {
-    await api.wellness.delete(athleteId, measId)
-    setMeasurements(ms => ms.filter(m => m.id !== measId))
-  }
-
   function scoreField(label: string, k: keyof NewWellnessMeasurement, max: number) {
     return (
-      <div className="field-group" key={k}>
-        <label>{label} (1–{max})</label>
+      <label className="field-group" key={k}>
+        <span className="field-label">{label} (1–{max})</span>
         <input type="number" min={1} max={max} value={form[k] ?? ''} onChange={setF(k)} placeholder="—" />
-      </div>
+      </label>
     )
   }
 
@@ -82,8 +71,8 @@ export default function WellnessPage() {
           <div className="form-section">
             <div className="form-section-title">Parametri fisiologici</div>
             <div className="form-grid">
-              <div className="field-group"><label>Data</label><input type="date" value={form.date} onChange={setF('date')} /></div>
-              <div className="field-group"><label>HRV (ms)</label><input type="number" step="0.1" value={form.hrv_ms ?? ''} onChange={setF('hrv_ms')} /></div>
+              <label className="field-group"><span className="field-label">Data</span><input type="date" value={form.date} onChange={setF('date')} /></label>
+              <label className="field-group"><span className="field-label">HRV (ms)</span><input type="number" step="0.1" value={form.hrv_ms ?? ''} onChange={setF('hrv_ms')} /></label>
             </div>
           </div>
           <div className="form-section">
@@ -99,11 +88,11 @@ export default function WellnessPage() {
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               <Save size={14} /> {saving ? 'Salvataggio...' : editId ? 'Aggiorna' : 'Salva'}
             </button>
-            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(EMPTY) }}>Annulla</button>}
+            {editId && <button className="btn btn-ghost" onClick={() => { setEditId(null); setForm(emptyForm()); clearError() }}>Annulla</button>}
           </div>
         </div>
       )}
-      {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={handleDelete} />}
+      {view === 'history' && <MeasurementHistory measurements={measurements} columns={COLS} onEdit={startEdit} onDelete={remove} />}
       {view === 'charts' && (
         <TrendGrid measurements={measurements} metrics={[
           { label: 'Variabilità cardiaca', value: m => m.hrv_ms, unit: 'ms' },
@@ -113,6 +102,7 @@ export default function WellnessPage() {
           { label: 'Qualità del sonno (1–5)', value: m => m.sleep_quality },
         ]} />
       )}
+      <ErrorNote error={error} />
     </div>
   )
 }

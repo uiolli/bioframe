@@ -34,7 +34,7 @@ export default function RadarChart({ endo, meso, ecto }: Props) {
         angleLines: { color: COLORS.grid },
         pointLabels: {
           color: COLORS.textSecondary,
-          font: { size: 10, weight: 'bold', family: "'Inter', sans-serif" },
+          font: { size: 10, weight: 'bold', family: "'Inter Variable', sans-serif" },
         },
       },
     },
